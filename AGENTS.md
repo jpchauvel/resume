@@ -46,9 +46,11 @@ built with `make`, PDFs committed to git and kept in sync with sources.
 
 ## Skills & docs
 
-- Two project skills: `ats-run` (scoring, wizard-driven) and `update-readme`
-  (reconcile README's Documents table/page counts with rebuilt PDFs). Use
-  them rather than reimplementing.
+- Three project skills: `ats-run` (scoring, wizard-driven), `update-readme`
+  (reconcile README's Documents table/page counts with rebuilt PDFs), and
+  `find-jobs-and-apply` (job-board search + assisted applications; its
+  `data/` dir is gitignored and must never be committed). Use them rather
+  than reimplementing.
 - README page counts and score claims must match reality; update scores only
   after a second confirming run.
 
