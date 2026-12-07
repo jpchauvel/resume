@@ -62,6 +62,8 @@ def compile_profile(target: str) -> dict:
         "ai": r"(ai|a\.i\.|artificial intelligence|machine learning|ml|genai)",
     }
     return {
+        "require_ai": bool(re.search(r"\b(llm|rag|ai|machine learning|genai)\b",
+                                     target, re.I)),
         "senior": re.compile(
             r"\b(senior|sr\.?|staff|lead|principal|head of)", re.I),
         "title": re.compile("|".join(title_kw), re.I) if title_kw
@@ -77,8 +79,9 @@ def compile_profile(target: str) -> dict:
 def match_score(job: dict, prof: dict) -> int:
     text = f'{job["title"]} {job.get("text", "")}'
     required = [bool(prof["title"].search(text)),
-                bool(prof["senior"].search(text)),
-                bool(prof["ai"].search(text))]
+                bool(prof["senior"].search(text))]
+    if prof.get("require_ai"):
+        required.append(bool(prof["ai"].search(text)))
     required += [bool(rx.search(text)) for rx in prof["skills"]]
     if not all(required):
         return 0
@@ -102,11 +105,10 @@ def harvest_hn(profile_text: str, max_threads: int = 3) -> list[dict]:
     prof = compile_profile(profile_text)
     out = []
     r = http_get(f"{HN}/search_by_date", params={
-        "tags": "ask_hn", "query": "who is hiring", "hitsPerPage": max_threads})
-    for hit in r.json().get("hits", []):
-        if not re.match(r"who is hiring", hit.get("title", ""), re.I):
-            continue  # skip 'who wants to be hired' and unrelated asks
-    for hit in r.json().get("hits", []):
+        "tags": "ask_hn", "query": "who is hiring", "hitsPerPage": 20})
+    hits = [h for h in r.json().get("hits", [])
+            if re.search(r"who is hiring", h.get("title", ""), re.I)][:max_threads]
+    for hit in hits:
         item = http_get(f"{HN}/items/{hit['objectID']}").json()
         for comment in item.get("children", []):
             html, cid = comment.get("text") or "", comment.get("id")
