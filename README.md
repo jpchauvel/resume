@@ -12,17 +12,19 @@ Documents
 | File | Description | Pages |
 |------|-------------|-------|
 | `Jean-Pierre.Chauvel.Resume.tex` | English résumé, short version | 5 |
-| `Jean-Pierre.Chauvel.Resume.full.tex` | English résumé, full version | 10 |
+| `Jean-Pierre.Chauvel.Resume.full.tex` | English résumé, full version | 11 |
 | `Jean-Pierre.Chauvel.Resume.ats.tex` | English résumé, ATS-native 2-page condensed version | 2 |
 | `Jean-Pierre.Chauvel.CV.español.tex` | Spanish CV, short version | 6 |
-| `Jean-Pierre.Chauvel.CV.español.full.tex` | Spanish CV, full version | 10 |
+| `Jean-Pierre.Chauvel.CV.español.full.tex` | Spanish CV, full version | 11 |
 
 The generated PDFs are build artifacts: they are not tracked in git
 (`.gitignore` lists `*.pdf`), so after cloning, build them once with
 `make`. Each document opens with a professional summary and carries
-verified performance metrics. The ATS-native variant was validated
+verified performance metrics. Experience now spans 2002–2026 (early
+COM/FoxPro/PHP-era roles through current AWS/Python work). The
+ATS-native variant was validated
 against automated ATS scoring engines (93/100, "Excellent"; the moderncv
-variants score 85–86) and typeset to parse cleanly: no hyphenation, no
+variants score 86–89) and typeset to parse cleanly: no hyphenation, no
 icon glyphs, no font expansion, no footer page-number artifacts,
 standard section headers, and title-first entry format.
 
@@ -129,7 +131,9 @@ dictionaries, so they are skipped by design:
 
 - **VeriWorkly ats-engine `--lang es`** (MIT, local npm CLI) — reads
   Spanish resumes natively with Spanish/LatAm region conventions.
-  Current readiness: 83/100 (short), 79/100 (full).
+  Current readiness: 79/100 (short and full — the full 2002–2026
+  experience record pushed the short version past the engine's
+  document-length check; see `ats-run` findings).
 - **ats-resume-xray** (MIT, local Python CLI) — parse-failure rule engine
   reported in Spanish; it caught a real issue the other engines missed
   (the moderncv repeated contact footer on every page).
@@ -168,7 +172,7 @@ The agent will then:
    ──────────────────────────────────────────────────────────────────
    Resume      Scorer A   Scorer B        ats-engine (es/en)          ats-xray (es)
    Resume.ats  avg 73     93 Excellent    readiness 100/100 (34/34)   n/a (en)
-   CV es       n/a (es)   n/a (es)        readiness 83/100 (21/24)    1 finding(s)
+   CV es       n/a (es)   n/a (es)        readiness 79/100 (20/24)    1 finding(s)
    ...
    ```
 

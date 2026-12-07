@@ -239,7 +239,9 @@ def main():
                 avg = (sum(r.get("overallScore", 0) for r in systems) / len(systems)
                        if systems else 0)
                 a_summary = f"avg {avg:.0f}  [{scores}]"
-                harvest_suggestions(data_a, sugg)
+                a_sugg = []
+                harvest_suggestions(data_a, a_sugg)
+                sugg.extend(("Scorer A", s) for s in a_sugg)
             except Exception as exc:  # noqa: BLE001
                 a_summary = f"ERROR: {exc}"
             time.sleep(PAUSE_BETWEEN_CALLS)

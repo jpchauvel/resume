@@ -21,7 +21,13 @@ drift; see the `update-readme` skill.)
   owner supplies numbers. Real metrics: 500M records/month, 99.99% uptime,
   ~100K USD AWS+Splunk savings, 50K users / 2K daily engagements (MPACT),
   team sizes 5/7/11/15, 4 AWS accounts / 4 environments / 10 services
-  (Terraform). Note: "500 mil" means 500 thousand; the EDM figure is
+  (Terraform). Verified 2026-12-07 (owner-supplied): 4 major COM components
+  (SMTP/IMAP, COM+/CA Plex bridge, DirectX 2D histograms) at Applisys,
+  team of 7; single-handed FoxPro→PHP 3 port serving ~1K users (OyM);
+  team of 8 at Grupo TLI; UPC job board ~10K users / 1K peak monthly
+  (Bit Zeppelin); ICTEC Orion radio system ~10K users (Armed Forces);
+  El Comercio platforms ~100K combined users, 95% availability (Aureal).
+  Note: "500 mil" means 500 thousand; the EDM figure is
   owner-corrected to 500 **million** (ES files say "500 millones").
 - **Year-only dates everywhere** (`2024--2026`). Month-level dates exist on
   LinkedIn but the owner explicitly rejected them in documents (they also
@@ -44,9 +50,12 @@ drift; see the `update-readme` skill.)
   Taleo pins ~58 for every layout; don't chase it.
 - Known Scorer B traps: removing the Key Projects section drops it to 92;
   inline dates drop formatting 95→80. Both tested — current layout is the
-  verified best (93/100).
+  verified best (93/100). Scorer B experience_clarity (63) is bound to its
+  year-only date parser; month dates are rejected by the owner.
+- Spanish readiness ceiling: CV es dropped 83→79 when the 2002–2006
+  entries pushed word count past the engine's length check — by design;
+  don't cut experience to please the length warning.
 - Python scripts bootstrap deps lazily via uv (PEP 723); external engines
-  run through `npx -y` / `uvx`. No manual installs.
 
 ## Skills & docs
 
