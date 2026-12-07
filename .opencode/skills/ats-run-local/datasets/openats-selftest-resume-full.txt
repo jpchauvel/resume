@@ -1,0 +1,33 @@
+Diego Ramirez
+
+diego.ramirez@example.com | (512) 555-0147 | Austin, TX
+
+Summary
+
+Senior Python backend engineer with nine years of experience building
+enterprise platforms on AWS.
+
+Experience
+
+Senior Software Engineer, Fieldstone Cloud — Austin, TX, 2018 - Present
+
+- Built expert-level Python services with Django and Flask serving 2 million requests a day.
+- Designed the REST API layer for a microservices platform of 14 services.
+- Ran PostgreSQL and Redis clusters with automated failover and point-in-time recovery.
+- Migrated compute to AWS (Lambda, S3, RDS) and codified it all in Terraform.
+- Containerized the stack with Docker and orchestrated it on Kubernetes.
+- Introduced CI and CD pipelines (build, test, deploy on merge) with trunk-based Git flow.
+
+Software Engineer, Bluebonnet Systems — Austin, TX, 2015 - 2018
+
+- Developed internal tools in Python and maintained the REST API gateway.
+- Adopted agile practices (Scrum, two-week sprints) across three teams.
+
+Education
+
+B.S. Computer Science, University of Texas at Austin, 2015
+
+Skills
+
+Python, Django, Flask, PostgreSQL, Redis, AWS, Lambda, S3, Terraform,
+Docker, Kubernetes, REST, API design, microservices, CI, CD, Git, Scrum, agile

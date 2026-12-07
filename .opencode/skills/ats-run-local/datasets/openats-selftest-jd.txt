@@ -1,0 +1,13 @@
+Job Title: Senior Python Backend Software Engineer
+
+We are looking for a Senior Python Software Engineer with 7+ years of
+experience designing and delivering enterprise backend solutions on
+high-traffic cloud platforms.
+
+Requirements
+- Expert Python with Django and Flask
+- Advanced PostgreSQL and Redis
+- AWS (Lambda, S3) with Terraform
+- Docker and Kubernetes
+- REST API design and microservices
+- CI/CD, agile practices (Scrum), Git

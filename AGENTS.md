@@ -65,6 +65,16 @@ README says the same (reconciled by the `update-readme` skill).
   the ATS-native file — the EDUCATION section is verifiably present in the
   extracted PDF text; its other suggestions (keyword stuffing, Taleo
   variants) are noise.
+- Docker ATS engines (added 2026-12-07): `ats-run-local` also drives two
+  FLOSS MIT engines in containers via
+  `.opencode/skills/ats-run-local/docker-compose.yml` — VeriWorkly
+  ats-engine 0.22.0 (CLI in `docker/veriworkly/Dockerfile`) and OpenATS
+  (SonnyAu/OpenATS @ 1831338, Next.js on 127.0.0.1:3111). Run
+  `score_docker.py`; it validates against known datasets
+  (`datasets/README.md`) first and aborts on failure. Verified baseline
+  (default JD): Resume.ats 100/100 readiness (35/35 checks) + OpenATS
+  100; ES docs scored with `--lang es`. Version pins in the compose file
+  are deliberate — bump and re-validate.
 
 ## Skills & docs
 

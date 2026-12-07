@@ -1,0 +1,52 @@
+# Local ATS engines for the ats-run-local skill — two FLOSS, MIT-licensed
+# resume scorers, run entirely in Docker (no host installs, no HTTP
+# scorer APIs beyond localhost):
+#
+#   veriworkly-ats-engine  VeriWorkly ats-engine CLI (npm @veriworkly/ats-engine
+#                          0.22.0, MIT) — deterministic rubric readiness score +
+#                          requirement-by-requirement job match.
+#                          https://github.com/VeriWorkly/ats-engine
+#
+#   openats                OpenATS resume scanner (SonnyAu/OpenATS @ 1831338,
+#                          MIT) — Next.js app; POST /api/analyze with a resume
+#                          text file + job description returns a keyword match
+#                          score 0-100. Served on 127.0.0.1:3111 only.
+#                          https://github.com/SonnyAu/OpenATS
+#
+# Usage:
+#   docker compose -f .opencode/skills/ats-run-local/docker-compose.yml up -d --build openats
+#   docker compose -f .opencode/skills/ats-run-local/docker-compose.yml run --rm \
+#       veriworkly-ats-engine check /datasets/veriworkly-sample-resume.md \
+#       --job /datasets/veriworkly-sample-job.txt
+#
+# The runner script scripts/score_docker.py drives both.
+
+name: ats-run-local
+
+services:
+  veriworkly-ats-engine:
+    build: ./docker/veriworkly
+    image: ats-run-local/veriworkly-ats-engine:0.22.0
+    working_dir: /work/resume
+    # The repository root (resume PDFs) read-only, plus the known datasets.
+    # RUN_DIR is a writable scratch dir the runner exports (default /tmp/ats-run-docker);
+    # a job description passed as literal text is written there as jd.txt.
+    volumes:
+      - ../..:/work/resume:ro
+      - ./datasets:/datasets:ro
+      - ${RUN_DIR:-/tmp/ats-run-docker}:/run
+    entrypoint: ["ats-engine"]
+    # Smoke check: score VeriWorkly's own sample resume against its sample job.
+    command: ["check", "/datasets/veriworkly-sample-resume.md", "--job", "/datasets/veriworkly-sample-job.txt"]
+
+  openats:
+    # Built from the pinned upstream commit; build context is the frontend/
+    # subdirectory (`#<sha>:frontend`), which is what its Dockerfile expects.
+    build:
+      context: https://github.com/SonnyAu/OpenATS.git#183133882113dd4501ff83d07c2129408cc026e4:frontend
+    image: ats-run-local/openats:18313388
+    ports:
+      - "127.0.0.1:3111:3000"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
