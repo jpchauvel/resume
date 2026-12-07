@@ -17,8 +17,9 @@ Documents
 | `Jean-Pierre.Chauvel.CV.español.tex` | Spanish CV, short version | 6 |
 | `Jean-Pierre.Chauvel.CV.español.full.tex` | Spanish CV, full version | 10 |
 
-Pre-built PDFs are included in the repository and kept in sync with the
-sources. Every version now opens with a professional summary and carries
+The generated PDFs are build artifacts: they are not tracked in git
+(`.gitignore` lists `*.pdf`), so after cloning, build them once with
+`make`. Each document opens with a professional summary and carries
 verified performance metrics. The ATS-native variant was validated
 against automated ATS scoring engines (93/100, "Excellent"; the moderncv
 variants score 85–86) and typeset to parse cleanly: no hyphenation, no
@@ -284,7 +285,8 @@ Skill layout:
 │   ├── db.example.json            # starter record for data/db.json
 │   ├── profile.example.json       # template for profile + screening answers (real data only)
 │   └── settings.example.json      # optional settings (captcha solving pinned to false)
-└── data/                          # gitignored: db.json, plans/, profile.json, settings.json
+└── data/                          # gitignored: db.json, plans/, profile.json,
+                                    #   settings.json, drafts/
 ```
 
 Key properties:
@@ -297,9 +299,12 @@ Key properties:
 - **Discovery lanes, fastest first**: `curl_cffi` (Chrome TLS/JA3
   impersonation — plain `requests` fingerprints get blocked) for JSON
   APIs such as the HN Algolia API and ATS job APIs (`greenhouse:org`,
-  `ashby:org`, …); Lightpanda over CDP for JS-rendered pages;
+  `ashby:org`, …) — HN harvesting walks only the monthly "Ask HN: Who
+  is hiring?" threads; Lightpanda over CDP for JS-rendered pages;
   **LinkedIn** is AI-steered through the Playwright MCP with your own
-  session rather than harvested by script.
+  session rather than harvested by script (anonymous access is blocked
+  at the edge with HTTP 429, in both direct fetches and a fresh
+  browser).
 - **Plan-driven form filling** — the agent reads the real application
   form, authors a JSON plan (`data/plans/<id>.json`), and
   `form_pilot.py` executes it through Lightpanda or Chromium. Values
