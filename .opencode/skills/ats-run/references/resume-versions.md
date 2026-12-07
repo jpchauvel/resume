@@ -23,9 +23,12 @@ All paths are relative to the repository root. PDFs are built with `make`
 - **moderncv variants** — month-level dates are deliberately NOT used
   (they wrap badly in moderncv's narrow year column; owner decision).
   Year-only ranges (`2024--2026`) are the convention everywhere.
-- **Spanish versions** — Scorer B uses English-only keyword dictionaries,
-  so they cap around 53–56 there no matter what; treat that as noise, not
-  a defect. Their formatting (95) and skill relevance (100) are already max.
+- **Spanish versions** — scored exclusively by the Spanish-dedicated
+  engines (VeriWorkly ats-engine with `--lang es`, ats-resume-xray with
+  `--language es`); the English HTTP scorers are skipped for them because
+  their keyword dictionaries are English-only (they used to cap at
+  53–56 there no matter what). ats-engine's Spanish reading of the
+  current versions: readiness 83/100.
 - **Taleo (Scorer A)** is structurally pinned near ~58 for all versions; it
   demands contradictory layout changes. Don't chase it.
 

@@ -5,31 +5,41 @@
 #     "pypdf>=4.0",
 # ]
 # ///
-"""Score resume PDFs against the two ATS scoring APIs used in this repo.
+"""Score resume PDFs against ATS scoring engines, with language routing.
 
-Dependencies are managed with **uv** and installed lazily and transparently:
-if `pypdf` is not importable, the script re-executes itself through
-`uv run` (which provisions an isolated local environment from the PEP 723
-metadata block above). If `uv` itself is missing, it is bootstrapped first
-via the official installer. No manual `pip install` step is ever needed.
+English versions run through the two public HTTP scorers:
+  Scorer A (text, LLM):  POST JSON {"mode": "full-score", "resumeText": ...}
+                         -> https://ats-screener.vercel.app/api/analyze
+  Scorer B (PDF):        POST multipart file=<pdf>
+                         -> https://resume-ats-mu.vercel.app/api/analyze
 
-Scorer A (text-based, LLM):  POST JSON {"mode": "full-score", "resumeText": ...}
-                             -> https://ats-screener.vercel.app/api/analyze
-Scorer B (PDF multipart):    POST file=<pdf>
-                             -> https://resume-ats-mu.vercel.app/api/analyze
+Spanish versions are routed to Spanish-dedicated engines (the HTTP
+scorers use English-only keyword dictionaries and are meaningless for
+Spanish):
+  VeriWorkly ats-engine  (MIT, local npm CLI, Spanish locale pack,
+                          deterministic rubric, `--lang es`)
+  ats-resume-xray        (MIT, local Python CLI via uvx, rule-engine
+                          report in Spanish, `--language es`)
+
+VeriWorkly ats-engine also runs on the English versions as a
+deterministic third opinion.
 
 Usage (run from the repository root):
     python3 .opencode/skills/ats-run/scripts/score.py                     # all PDFs
     python3 .opencode/skills/ats-run/scripts/score.py path/to/one.pdf     # specific PDFs
-    # equivalently: uv run .opencode/skills/ats-run/scripts/score.py
 
 Output: a formatted score table per resume version, followed by every
-finding/suggestion the APIs returned, grouped by resume. Raw JSON responses
-are saved under /tmp/ats-run/ for follow-up inspection.
+finding, grouped by resume. Raw JSON + extracted text under /tmp/ats-run/.
+
+Dependencies are provisioned lazily with uv (PEP 723 metadata above):
+if pypdf is missing the script re-executes itself under `uv run`,
+bootstrapping uv first if needed. The external engines run through
+`npx -y` (Node) and `uvx` (Python) with no manual installs.
 """
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -74,12 +84,30 @@ SCORER_B_URL = "https://resume-ats-mu.vercel.app/api/analyze"
 OUT_DIR = "/tmp/ats-run"
 REQUEST_TIMEOUT = 180
 PAUSE_BETWEEN_CALLS = 2  # be polite to the free APIs
+ENGINE_TIMEOUT = 300
+ATSXRAY_CMD = ["uvx", "--from",
+               "git+https://github.com/volodymyr-holovan/ats-resume-xray",
+               "atsxray"]
+ATS_ENGINE_CMD = ["npx", "-y",
+                  "-p", "@veriworkly/ats-engine",
+                  "-p", "pdf-parse@2",
+                  "-p", "pdfjs-dist@5.4.296",
+                  "-p", "mammoth",
+                  "ats-engine", "check"]
 
 
 def label_for(pdf_path):
     base = os.path.basename(pdf_path)
     base = base.replace("Jean-Pierre.Chauvel.", "").replace(".pdf", "")
     return base.replace(".español", " es").replace("español", "es")
+
+
+def is_spanish(pdf_path):
+    name = os.path.basename(pdf_path)
+    return "español" in name or "espanol" in name
+
+
+# --- Scorer A (HTTP, English) ----------------------------------------------
 
 
 def score_a(text):
@@ -89,6 +117,9 @@ def score_a(text):
     )
     with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as r:
         return json.load(r)
+
+
+# --- Scorer B (HTTP, English) ----------------------------------------------
 
 
 def score_b(pdf_path):
@@ -101,10 +132,47 @@ def score_b(pdf_path):
         f"Content-Type: application/pdf\r\n\r\n"
     ).encode() + data + f"\r\n--{boundary}--\r\n".encode()
     req = urllib.request.Request(
-        SCORER_B_URL, data=body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
+        SCORER_B_URL, data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
     )
     with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as r:
         return json.load(r)
+
+
+# --- VeriWorkly ats-engine (local CLI, es/en locale packs) ------------------
+
+
+def run_ats_engine(pdf_path, spanish):
+    lang = ["--lang", "es"] if spanish else []
+    cmd = ATS_ENGINE_CMD + [pdf_path, "--json"] + lang
+    proc = subprocess.run(cmd, capture_output=True, text=True,
+                          timeout=ENGINE_TIMEOUT)
+    report = json.loads(proc.stdout)
+    findings = []
+    for fc in report.get("failedChecks", []):
+        findings.append(f"[{fc.get('severity', '?')}] {fc.get('evidence', '')[:160]}")
+    parsed = report.get("parsed", {})
+    n_roles = len(parsed.get("roles") or [])
+    findings.insert(0, f"Parsed: {n_roles} roles, "
+                       f"languages={parsed.get('spokenLanguages') or '—'}")
+    return (report.get("readinessScore"), report.get("checksPassed"),
+            report.get("checksTotal"), findings)
+
+
+# --- ats-resume-xray (local CLI, Spanish rule engine) -----------------------
+
+
+def run_atsxray(pdf_path):
+    cmd = ATSXRAY_CMD + [pdf_path, "--report", "--language", "es"]
+    proc = subprocess.run(cmd, capture_output=True, text=True,
+                          timeout=ENGINE_TIMEOUT)
+    out = proc.stdout
+    findings = []
+    for m in re.finditer(r"\[(RIESGO [A-Z]+)\]\s*(.+)", out):
+        findings.append(f"[{m.group(1)}] {m.group(2).strip()[:160]}")
+    if not findings and proc.returncode != 0:
+        findings.append(f"ERROR: {proc.stderr.strip()[:200]}")
+    return findings
 
 
 def harvest_suggestions(obj, out, depth=0):
@@ -139,84 +207,107 @@ def main():
         sys.exit("No resume PDFs found.")
     os.makedirs(OUT_DIR, exist_ok=True)
 
-    rows = []  # (label, a_summary, b_summary)
-    findings = []  # (label, [strings])
+    rows = []      # (label, a_summary, b_summary, engine_summary, xray_summary)
+    findings = []  # (label, [(source, text)])
 
     for i, pdf in enumerate(pdfs):
         if not os.path.exists(pdf):
             print(f"!! skipping missing file: {pdf}", file=sys.stderr)
             continue
         label = label_for(pdf)
-        print(f"\n=== {label} ({os.path.basename(pdf)}) ===", flush=True)
+        spanish = is_spanish(pdf)
+        print(f"\n=== {label} ({'Spanish routing' if spanish else 'English routing'}) ===",
+              flush=True)
+        sugg = []
 
-        # Scorer A: extract text first
-        try:
-            reader = PdfReader(pdf)
-            text = "\n".join(page.extract_text() or "" for page in reader.pages)
-            txt_path = os.path.join(OUT_DIR, label.replace(" ", "_") + ".txt")
-            with open(txt_path, "w") as f:
-                f.write(text)
-            data_a = score_a(text)
-            with open(os.path.join(OUT_DIR, f"scorerA_{label.replace(' ', '_')}.json"), "w") as f:
-                json.dump(data_a, f, indent=1)
-            systems = data_a.get("results", [])
-            scores = " · ".join(
-                f"{r.get('system', '?').split()[0]} {r.get('overallScore', '?')}" for r in systems
-            )
-            avg = (
-                sum(r.get("overallScore", 0) for r in systems) / len(systems) if systems else 0
-            )
-            a_summary = f"avg {avg:.0f}  [{scores}]"
-            sugg_a = []
-            harvest_suggestions(data_a, sugg_a)
-        except Exception as exc:  # noqa: BLE001
-            a_summary = f"ERROR: {exc}"
-            sugg_a = []
-        time.sleep(PAUSE_BETWEEN_CALLS)
-
-        # Scorer B: multipart PDF
-        try:
-            data_b = score_b(pdf)
-            with open(os.path.join(OUT_DIR, f"scorerB_{label.replace(' ', '_')}.json"), "w") as f:
-                json.dump(data_b, f, indent=1)
-            breakdown = data_b.get("score_breakdown") or {}
-            bd = " · ".join(f"{k.split('_')[0]} {v}" for k, v in breakdown.items())
-            b_summary = f"{data_b.get('ats_score', '?')} {data_b.get('score_category', '')}  [{bd}]"
-            sugg_b = []
-            ka = data_b.get("keywords_analysis") or {}
-            if ka.get("missing"):
-                sugg_b.append(f"Missing keywords: {', '.join(ka['missing'])}")
-            harvest_suggestions(data_b.get("suggestions"), sugg_b)
-            ex = data_b.get("experience") or {}
-            if ex:
-                sugg_b.append(
-                    f"Parser saw {len(ex.get('positions') or [])} positions, "
-                    f"total_years={ex.get('total_years')}"
+        # Scorer A: extract text first (English files only)
+        a_summary = "n/a (es)"
+        if not spanish:
+            try:
+                reader = PdfReader(pdf)
+                text = "\n".join(page.extract_text() or "" for page in reader.pages)
+                with open(os.path.join(OUT_DIR, label.replace(" ", "_") + ".txt"), "w") as f:
+                    f.write(text)
+                data_a = score_a(text)
+                with open(os.path.join(OUT_DIR, f"scorerA_{label.replace(' ', '_')}.json"), "w") as f:
+                    json.dump(data_a, f, indent=1)
+                systems = data_a.get("results", [])
+                scores = " · ".join(
+                    f"{r.get('system', '?').split()[0]} {r.get('overallScore', '?')}"
+                    for r in systems
                 )
-        except Exception as exc:  # noqa: BLE001
-            b_summary = f"ERROR: {exc}"
-            sugg_b = []
+                avg = (sum(r.get("overallScore", 0) for r in systems) / len(systems)
+                       if systems else 0)
+                a_summary = f"avg {avg:.0f}  [{scores}]"
+                harvest_suggestions(data_a, sugg)
+            except Exception as exc:  # noqa: BLE001
+                a_summary = f"ERROR: {exc}"
+            time.sleep(PAUSE_BETWEEN_CALLS)
 
-        rows.append((label, a_summary, b_summary))
-        all_sugg = [("Scorer A", s) for s in sugg_a] + [("Scorer B", s) for s in sugg_b]
-        findings.append((label, all_sugg))
+        # Scorer B (English files only — English-only keyword dictionaries)
+        b_summary = "n/a (es)"
+        if not spanish:
+            try:
+                data_b = score_b(pdf)
+                with open(os.path.join(OUT_DIR, f"scorerB_{label.replace(' ', '_')}.json"), "w") as f:
+                    json.dump(data_b, f, indent=1)
+                breakdown = data_b.get("score_breakdown") or {}
+                bd = " · ".join(f"{k.split('_')[0]} {v}" for k, v in breakdown.items())
+                b_summary = f"{data_b.get('ats_score', '?')} {data_b.get('score_category', '')}  [{bd}]"
+                ka = data_b.get("keywords_analysis") or {}
+                if ka.get("missing"):
+                    sugg.append(("Scorer B", f"Missing keywords: {', '.join(ka['missing'])}"))
+                more = []
+                harvest_suggestions(data_b.get("suggestions"), more)
+                sugg.extend(("Scorer B", s) for s in more)
+            except Exception as exc:  # noqa: BLE001
+                b_summary = f"ERROR: {exc}"
+            time.sleep(PAUSE_BETWEEN_CALLS)
+
+        # VeriWorkly ats-engine (all versions; Spanish locale for es)
+        engine_summary = "skipped"
+        try:
+            score, passed, total, engine_findings = run_ats_engine(pdf, spanish)
+            with open(os.path.join(OUT_DIR, f"atsEngine_{label.replace(' ', '_')}.json"), "w") as f:
+                json.dump({"readinessScore": score,
+                           "checksPassed": passed, "checksTotal": total}, f, indent=1)
+            engine_summary = f"readiness {score}/100 ({passed}/{total} checks)"
+            sugg.extend(("ats-engine", s) for s in engine_findings)
+        except Exception as exc:  # noqa: BLE001
+            engine_summary = f"ERROR: {str(exc)[:80]}"
+
+        # ats-resume-xray (Spanish rule engine — Spanish files only)
+        xray_summary = "n/a (en)"
+        if spanish:
+            try:
+                xray_findings = run_atsxray(pdf)
+                xray_summary = f"{len(xray_findings)} finding(s)"
+                sugg.extend(("ats-xray", s) for s in xray_findings)
+            except Exception as exc:  # noqa: BLE001
+                xray_summary = f"ERROR: {str(exc)[:80]}"
+
+        rows.append((label, a_summary, b_summary, engine_summary, xray_summary))
+        findings.append((label, sugg))
         if i < len(pdfs) - 1:
             time.sleep(PAUSE_BETWEEN_CALLS)
 
     # Final formatted table
     w = max(len(r[0]) for r in rows)
-    print("\n" + "=" * 100)
+    print("\n" + "=" * 110)
     print("ATS SCORE SUMMARY")
-    print("=" * 100)
-    print(f"{'Resume':<{w}}  {'Scorer A (per-system / avg)':<55}  Scorer B")
-    print("-" * 100)
-    for label, a, b in rows:
-        print(f"{label:<{w}}  {a:<55}  {b}")
-    print("=" * 100)
+    print("=" * 110)
+    print(f"{'Resume':<{w}}  {'Scorer A':<12} {'Scorer B':<22} "
+          f"{'ats-engine (es/en)':<30} {'ats-xray (es)'}")
+    print("-" * 110)
+    for label, a, b, e, x in rows:
+        a_short = a.split("  [")[0] if "  [" in a else a
+        b_short = b.split("  [")[0] if "  [" in b else b
+        print(f"{label:<{w}}  {a_short:<12} {b_short:<22} {e:<30} {x}")
+    print("=" * 110)
 
     # Findings report
     print("\nFINDINGS / ISSUES")
-    print("-" * 100)
+    print("-" * 110)
     for label, suggs in findings:
         print(f"\n[{label}]")
         if not suggs:

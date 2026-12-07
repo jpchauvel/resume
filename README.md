@@ -109,13 +109,29 @@ The `ats-run` skill (OpenCode)
 ------------------------------
 
 This repository ships a project-scoped [OpenCode](https://opencode.ai) skill,
-**`ats-run`**, that automates scoring the résumés against the two public ATS
-scoring engines used during development:
+**`ats-run`**, that automates scoring the résumés against four ATS scoring
+engines, routing by language:
+
+**English versions** (`Resume*`):
 
 - **Scorer A** (`ats-screener.vercel.app`) — LLM-based, text-in, simulates
   Workday / Taleo / iCIMS / Greenhouse / Lever / SAP / Oracle.
 - **Scorer B** (`resume-ats-mu.vercel.app`) — PDF multipart upload, returns a
   0–100 score with a per-dimension breakdown and keyword gap analysis.
+- **VeriWorkly ats-engine** (MIT, local CLI) — deterministic published
+  rubric, no network calls; third opinion for English versions too. The
+  ATS-native variant scores **100/100 readiness** on this engine.
+
+**Spanish versions** (`CV.español*`) run exclusively through
+Spanish-dedicated engines — the HTTP scorers use English-only keyword
+dictionaries, so they are skipped by design:
+
+- **VeriWorkly ats-engine `--lang es`** (MIT, local npm CLI) — reads
+  Spanish resumes natively with Spanish/LatAm region conventions.
+  Current readiness: 83/100 (short), 79/100 (full).
+- **ats-resume-xray** (MIT, local Python CLI) — parse-failure rule engine
+  reported in Spanish; it caught a real issue the other engines missed
+  (the moderncv repeated contact footer on every page).
 
 Skill layout:
 
@@ -143,22 +159,35 @@ The agent will then:
    score for each, and how findings requiring missing information should be
    handled (real data from you vs. honest rephrasing — fabrication is
    refused outright).
-2. **Score** every requested PDF with both APIs (`scripts/score.py`) and
-   print a formatted summary table:
+2. **Score** every requested PDF through its language-routed engines
+   (`scripts/score.py`) and print a formatted summary table:
 
    ```text
    ATS SCORE SUMMARY
-   ──────────────────────────────────────────────────────
-   Resume      Scorer A (per-system / avg)          Scorer B
-   Resume.ats  avg 72 [Workday 72 · Taleo 58 · …]   93 Excellent [keyword 100 · …]
+   ──────────────────────────────────────────────────────────────────
+   Resume      Scorer A   Scorer B        ats-engine (es/en)          ats-xray (es)
+   Resume.ats  avg 73     93 Excellent    readiness 100/100 (34/34)   n/a (en)
+   CV es       n/a (es)   n/a (es)        readiness 83/100 (21/24)    1 finding(s)
+   ...
    ```
 
 3. **Iterate over every finding** — missing keywords, unparsed sections,
    suggestions — with a follow-up question wizard whenever a fix needs
    information only you can supply, and re-score after each fix round.
-4. **Report honestly**: known ceilings (Spanish versions cap ~56 on
-   Scorer B because its keyword dictionaries are English-only; Taleo pins
-   near ~58 for every layout) are surfaced as noise, not chased.
+4. **Report honestly**: known ceilings (the ATS-native variant's
+   experience_clarity and project_impact dimensions are bound to Scorer
+   B's date/project parser; Taleo on Scorer A pins near ~58 for every
+   layout) are surfaced as noise, not chased. Spanish versions are only
+   ever judged by the Spanish-dedicated engines — never "fixed" to please
+   English-only keyword dictionaries.
+
+Beyond the scripted engines, the five most popular free English ATS
+checkers — [Jobscan](https://www.jobscan.co),
+[Resume Worded](https://resumeworded.com), [Enhancv](https://enhancv.com),
+[Teal](https://www.tealhq.com) and [Rezi](https://www.rezi.ai) — are
+documented in the skill's references as complementary *manual* checks:
+they are account-walled web apps with no public API, so they cannot be
+scripted.
 
 You can also run the scorer directly without the agent:
 

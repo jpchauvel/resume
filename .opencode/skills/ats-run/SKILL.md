@@ -21,9 +21,11 @@ Use the `question` tool to ask, in one batch:
 1. **Scope** — which versions to score: all five, or a subset?
    (See `references/resume-versions.md` for the version list.)
 2. **Target** — what minimum score should each scored version reach?
-   Warn honestly about ceilings: Spanish versions cap ~56 on Scorer B
-   (English-only keyword dictionaries) and Taleo on Scorer A pins near 58
-   for every version. Targets above ~95 are not reachable honestly.
+   Warn honestly about ceilings: the English versions are capped by Scorer
+   B's parser quirks around ~93–86, Taleo on Scorer A pins near 58 for
+   every version, and Spanish versions are judged only by the Spanish
+   engines (ats-engine readiness was 83/100 on first measurement).
+   Targets above ~95 are not reachable honestly.
 3. **Fix policy** — when a finding can only be fixed with information the
    documents don't contain, should the agent:
    - stop and ask the owner for the real data (recommended, default),
@@ -41,13 +43,22 @@ python3 .opencode/skills/ats-run/scripts/score.py          # all PDFs
 python3 .opencode/skills/ats-run/scripts/score.py path.pdf # or a subset
 ```
 
-Dependencies are managed by **uv** and provisioned lazily: on first run
-the script detects that `pypdf` is missing and re-executes itself under
-`uv run` (bootstrapping uv itself if absent), so no manual installs are
-ever required — just let it run.
+**Language routing is automatic** (see `references/scorer-apis.md`):
+
+- English versions → Scorer A (`ats-screener.vercel.app`) + Scorer B
+  (`resume-ats-mu.vercel.app`) + VeriWorkly ats-engine (`en`).
+- Spanish versions → the Spanish-dedicated engines only:
+  **VeriWorkly ats-engine `--lang es`** (deterministic rubric, es locale
+  pack) and **ats-resume-xray `--language es`** (Spanish rule-engine
+  report). The English HTTP scorers are skipped for Spanish files — their
+  keyword dictionaries are English-only, so those scores are noise.
+
+The local engines run through `npx -y` (Node 22.12+) and `uvx` (Python,
+installed on demand from git) — no accounts, no API keys, no manual
+installs. Script dependencies (pypdf) are provisioned lazily by uv.
 
 The script prints the formatted score table plus every finding, and saves
-raw JSON + extracted text under `/tmp/ats-run/`. API details, payload
+raw JSON + extracted text under `/tmp/ats-run/`. Engine details, payload
 shapes, and parser quirks: `references/scorer-apis.md`.
 
 ### 3. Report
@@ -56,9 +67,10 @@ Render the script's summary table in the reply, then walk the findings:
 
 ```
 ATS SCORE SUMMARY
-──────────────────────────────────────────────────────
-Resume          Scorer A (per-system / avg)        Scorer B
-Resume          avg 77 [Workday 74 · ...]          80 Excellent [kw 69 · ...]
+──────────────────────────────────────────────────────────────────
+Resume      Scorer A   Scorer B            ats-engine (es/en)         ats-xray (es)
+Resume.ats  avg 74     93 Excellent        readiness 97/100 (32/35)   n/a (en)
+CV es       n/a (es)   n/a (es)            readiness 83/100 (21/24)   2 finding(s)
 ...
 ```
 
