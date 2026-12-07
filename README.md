@@ -209,21 +209,71 @@ text land in `/tmp/ats-run/`.
 ### The `ats-run-local` skill
 
 A fourth project skill, **`ats-run-local`**, scores the résumés fully
-offline with a local language model: the
+offline, with two independent paths: two FLOSS MIT-licensed ATS engines
+in Docker containers, and a local language model — the
 [`SlyGoblin/mistral_ATSscore_generation`](https://huggingface.co/SlyGoblin/mistral_ATSscore_generation)
 LoRA adapter (Apache-2.0) on top of
 [`mistralai/Mistral-7B-Instruct-v0.2`](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.2),
 fine-tuned on résumé/job-description pairs to emit an ATS score. On a Mac
-it runs on the **MPS** (Metal) device.
+the model runs on the **MPS** (Metal) device.
 
 Skill layout:
 
 ```text
 .opencode/skills/ats-run-local/
-├── SKILL.md                       # honesty rules, usage, reporting workflow
+├── SKILL.md                       # both paths, honesty rules, usage, wizard
+├── docker-compose.yml             # the two Docker ATS engine services
+├── docker/
+│   └── veriworkly/
+│       └── Dockerfile             # VeriWorkly ats-engine CLI (node:22-alpine)
+├── datasets/                      # known datasets + provenance; validation pairs
+│   └── README.md
 └── scripts/
-    └── score_local.py             # PyTorch + transformers + peft inference, mps device
+    ├── score_local.py             # PyTorch + transformers + peft inference, mps device
+    └── score_docker.py            # drives both Docker engines, validates first
 ```
+
+#### Path 1: Docker engines (`score_docker.py`)
+
+Two FLOSS, MIT-licensed ATS engines run in containers defined by
+`docker-compose.yml` — nothing is installed on the host beyond Docker and
+pypdf:
+
+- **VeriWorkly ats-engine** (`@veriworkly/ats-engine` 0.22.0) — the
+  deterministic published-rubric CLI from the `ats-run` skill, here in a
+  `node:22-alpine` container; readiness + requirement-by-requirement job
+  match. The repo root is mounted read-only.
+- **OpenATS** ([SonnyAu/OpenATS](https://github.com/SonnyAu/OpenATS) @
+  `1831338`) — a Next.js resume scanner scoring keyword match against a
+  job description, served on `127.0.0.1:3111` only.
+
+Both are version-pinned in `docker-compose.yml` so a later upstream
+release cannot silently change scores. `score_docker.py` **validates
+both engines against the known datasets** (`datasets/README.md`) before
+scoring anything real — OpenATS must score exactly 100/0 on the full/empty
+self-test resumes, VeriWorkly must parse its own sample resume — and
+aborts on failure. Raw JSON reports (every failed check with evidence)
+land in `/tmp/ats-run-docker/`.
+
+```bash
+# validate the engines, then score all five PDFs (default JD, same as score_local.py)
+python3 .opencode/skills/ats-run-local/scripts/score_docker.py
+
+# validate only / one PDF / a real job description
+python3 .opencode/skills/ats-run-local/scripts/score_docker.py --validate
+python3 .opencode/skills/ats-run-local/scripts/score_docker.py \
+    Jean-Pierre.Chauvel.Resume.ats.pdf --jd job_description.txt
+```
+
+Verified baseline (2026-12-07, default senior Python backend JD, two
+identical runs): `Resume.ats` 100/100 readiness (35/35 checks) + OpenATS
+100; `Resume` 84/31; `Resume.full` 79/28; `CV es` and `CV es.full` 79
+readiness (scored with `--lang es`, ES locale detected). OpenATS is a
+~100-term **English** keyword matcher over extracted text — its Spanish
+scores are a weak signal by design, and no document is ever changed to
+please it.
+
+#### Path 2: the Mistral LoRA model (`score_local.py`)
 
 Usage:
 

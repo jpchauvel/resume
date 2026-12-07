@@ -79,7 +79,9 @@ README says the same (reconciled by the `update-readme` skill).
 ## Skills & docs
 
 - Five project skills: `ats-run` (HTTP/deterministic scoring, wizard-driven),
-  `ats-run-local` (offline Mistral LoRA scoring on `mps`), `ats-run-main`
+  `ats-run-local` (offline scoring: Docker engines — VeriWorkly ats-engine +
+  OpenATS, validated against known datasets first — or the Mistral LoRA model
+  on `mps`), `ats-run-main`
   (federates `ats-run` + `ats-run-local` into one preflight/scoring/fix
   loop — use it when scoring with every engine at once, instead of running
   the two skills' wizards back-to-back), `update-readme` (reconcile
