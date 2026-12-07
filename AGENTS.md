@@ -2,9 +2,8 @@
 
 LaTeX résumé repo: five documents (EN short/full, ATS-native, ES short/full)
 built with `make`. PDFs are build artifacts: `.gitignore` lists `*.pdf` and
-**no PDF is tracked in git** — only the `.tex` sources are committed. (If
-README's "pre-built PDFs are included" line bothers you, that's a README
-drift; see the `update-readme` skill.)
+**no PDF is tracked in git** — only the `.tex` sources are committed; the
+README says the same (reconciled by the `update-readme` skill).
 
 ## Build
 
@@ -50,12 +49,22 @@ drift; see the `update-readme` skill.)
   Taleo pins ~58 for every layout; don't chase it.
 - Known Scorer B traps: removing the Key Projects section drops it to 92;
   inline dates drop formatting 95→80. Both tested — current layout is the
-  verified best (93/100). Scorer B experience_clarity (63) is bound to its
-  year-only date parser; month dates are rejected by the owner.
+  verified best (93/100). Scorer B experience_clarity is bound to its
+  year-only date parser (63–87 across runs); month dates are rejected by
+  the owner.
 - Spanish readiness ceiling: CV es dropped 83→79 when the 2002–2006
   entries pushed word count past the engine's length check — by design;
   don't cut experience to please the length warning.
 - Python scripts bootstrap deps lazily via uv (PEP 723); external engines
+  (npm CLIs, HTTP scorer APIs) are reached through `npx -y`/HTTP by
+  `score.py` itself — no manual installs.
+- Federated run 2026-12-07 (ATS-native PDF, JD "Senior Python Backend
+  Software Engineer"): Scorer B 93 ("Excellent", the verified target —
+  reached with zero edits), ats-engine readiness 100/100 (34/34), Scorer A
+  avg 69, local LoRA 51. Scorer A re-hallucinated "missing Education" on
+  the ATS-native file — the EDUCATION section is verifiably present in the
+  extracted PDF text; its other suggestions (keyword stuffing, Taleo
+  variants) are noise.
 
 ## Skills & docs
 
