@@ -11,17 +11,19 @@ Documents
 
 | File | Description | Pages |
 |------|-------------|-------|
-| `Jean-Pierre.Chauvel.Resume.tex` | English résumé, short version | 4 |
-| `Jean-Pierre.Chauvel.Resume.full.tex` | English résumé, full version | 9 |
+| `Jean-Pierre.Chauvel.Resume.tex` | English résumé, short version | 5 |
+| `Jean-Pierre.Chauvel.Resume.full.tex` | English résumé, full version | 10 |
 | `Jean-Pierre.Chauvel.Resume.ats.tex` | English résumé, ATS-native 2-page condensed version | 2 |
 | `Jean-Pierre.Chauvel.CV.español.tex` | Spanish CV, short version | 6 |
 | `Jean-Pierre.Chauvel.CV.español.full.tex` | Spanish CV, full version | 10 |
 
 Pre-built PDFs are included in the repository and kept in sync with the
-sources. The ATS-native variant was validated against automated ATS
-scoring engines (93/100, "Excellent") and typeset to parse cleanly:
-no hyphenation, no icon glyphs, no font expansion, standard section
-headers, and title-first entry format.
+sources. Every version now opens with a professional summary and carries
+verified performance metrics. The ATS-native variant was validated
+against automated ATS scoring engines (93/100, "Excellent"; the moderncv
+variants score 85–86) and typeset to parse cleanly: no hyphenation, no
+icon glyphs, no font expansion, no footer page-number artifacts,
+standard section headers, and title-first entry format.
 
 Building
 --------
