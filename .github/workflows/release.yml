@@ -1,0 +1,60 @@
+name: Release PDFs
+
+# Build all five résumé PDFs and attach them to a GitHub Release
+# every time a new tag is pushed.
+
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-extra \
+            texlive-fonts-extra \
+            texlive-fonts-recommended \
+            texlive-science
+
+      - name: Verify toolchain
+        run: |
+          pdflatex --version
+          kpsewhich moderncv.cls
+          kpsewhich fontawesome5.sty
+
+      - name: Build all PDFs
+        run: make
+
+      - name: Verify build artifacts
+        run: |
+          for pdf in \
+            Jean-Pierre.Chauvel.Resume.pdf \
+            Jean-Pierre.Chauvel.Resume.full.pdf \
+            Jean-Pierre.Chauvel.Resume.ats.pdf \
+            "Jean-Pierre.Chauvel.CV.español.pdf" \
+            "Jean-Pierre.Chauvel.CV.español.full.pdf"; do
+            test -s "$pdf" || { echo "::error::Missing or empty PDF: $pdf"; exit 1; }
+          done
+          ls -lh *.pdf
+
+      - name: Create release with PDFs
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            Jean-Pierre.Chauvel.Resume.pdf
+            Jean-Pierre.Chauvel.Resume.full.pdf
+            Jean-Pierre.Chauvel.Resume.ats.pdf
+            Jean-Pierre.Chauvel.CV.español.pdf
+            Jean-Pierre.Chauvel.CV.español.full.pdf
+          generate_release_notes: true
