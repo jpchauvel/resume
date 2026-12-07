@@ -68,11 +68,11 @@ _bootstrap_dependencies()
 from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout  # noqa: E402
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(SKILL_DIR)
 DB_PATH = os.path.join(SKILL_DIR, "data", "jobs.db")
-PROFILE_PATH = os.path.join(SKILL_DIR, "data", "profile.json")
+PROFILE_PATH = os.path.join(REPO, "data", "profile.json")
 SHOTS_DIR = os.path.join(SKILL_DIR, "data", "screenshots")
 PROFILE_DIR = os.path.join(SKILL_DIR, "data", "browser")
-REPO = os.path.dirname(SKILL_DIR)
 
 LOGIN_URLS = {
     "linkedin": "https://www.linkedin.com/login",
@@ -116,9 +116,22 @@ def load_profile():
 
 def answer_for(label, profile, unanswered):
     low = label.lower().strip()
+    # exact/substring match in screening_answers wins (longest key first).
+    # A matching key with a placeholder/blank value is the owner's explicit
+    # "leave blank" decision — do NOT fall through to the generic fields.
+    sa = profile.get("screening_answers") or {}
+    for key in sorted(sa, key=len, reverse=True):
+        if key.lower() in low:
+            val = str(sa[key]).strip()
+            if val and not val.startswith("<") and \
+                    val.upper() != "LEAVE BLANK":
+                return val
+            return None
     for needle, key in FIELD_MAP.items():
         if needle in low and profile.get(key) not in (None, ""):
-            return str(profile[key])
+            v = str(profile[key]).strip()
+            if not v.startswith("<"):
+                return v
     unanswered.append(label)
     return None  # never guess
 

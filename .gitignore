@@ -32,3 +32,4 @@ __pycache__/
 
 # find-jobs-and-apply: DB, browser sessions, screenshots, real profile answers
 .opencode/skills/find-jobs-and-apply/data/
+/data/

@@ -31,6 +31,7 @@ repository's résumé versions. Two hard rules above everything else:
 │   ├── job-boards.md             # board registry doc: access mode, auth, quirks
 │   └── profile.example.json      # template for the owner's application answers
 └── data/                         # GITIGNORED: jobs.db, browser profiles, screenshots
+                                   # (profile.json lives in <repo>/data/profile.json)
 ```
 
 ## Database (data/jobs.db, SQLite — created on first use)
@@ -59,7 +60,8 @@ Ask in one batch (`question` tool):
 4. **Submit policy** — "prepare only" (everything up to the final click,
    owner reviews each) vs. "submit approved batch" (requires the owner to
    explicitly approve the exact job list in a follow-up wizard).
-5. **Profile data** — if `data/profile.json` is missing or stale, run the
+5. **Profile data** — if `<repo>/data/profile.json` is missing or still
+   has `<ANSWER …>` placeholders, run the
    profile wizard: years of experience, salary expectation, notice period,
    work authorization, LinkedIn URL, location. Real answers only.
 
