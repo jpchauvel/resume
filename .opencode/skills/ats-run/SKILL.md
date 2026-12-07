@@ -81,11 +81,13 @@ hallucinated claims — cross-check against the actual PDF before relaying).
 ### 4. Fix loop with per-finding wizard
 
 For each actionable finding, bring up the `question` tool again — do not
-batch unrelated decisions silently:
+batch unrelated decisions silently. Every question offers multiple
+choices **plus free text** (the owner can always type a fuller answer);
+if the owner supplies more data, use it to enrich the resume:
 
 - **Needs real owner data** (e.g. "add certifications", "add month-level
   dates", "JavaScript experience?") → ask the owner for it. Record the
-  answer and apply it to every affected version.
+  answer verbatim and apply it to every affected version.
 - **Fixable by rephrasing** (e.g. missing action verb like `optimized`,
   `integrated`) → propose the exact new bullet text and confirm before
   editing; only propose wording that is already true.
@@ -94,10 +96,29 @@ batch unrelated decisions silently:
   inline dates dropping formatting 95→80), say so and keep the better
   document.
 
-After each fix round: `make`, re-run the script, confirm the score change
-on a second run before claiming it, and re-present the table. Stop when
-targets from the preflight wizard are met or only noise remains — report
-the honest residue either way.
+### 4b. Work-experience gaps and inconsistencies
+
+If a finding claims missing or inconsistent work experience, **verify
+against the actual PDF first** — Scorer A hallucinates these. If the gap
+is real (a period not covered, overlapping or contradictory dates), run
+a dedicated wizard for that specific period and ask, one question at a
+time:
+
+1. Which period (year range — documents use year-only dates)?
+2. Employer, role, and location.
+3. 2–4 key responsibilities or achievements (free text).
+4. Tools/stack and any metrics — only what the owner actually supplies.
+
+Then apply the new entry to every affected version (English and the
+Spanish mirror), rebuild, and re-score.
+
+### 4c. Loop
+
+After each accepted fix round: `make`, re-run the script, confirm the
+score change on a second run before claiming it, and re-present the
+table. Stop when the target score from the preflight wizard is reached
+**or** every finding is exhausted (fixed, answered, or classified as
+noise) — report the honest residue either way.
 
 ### 5. Housekeeping
 

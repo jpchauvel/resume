@@ -173,8 +173,14 @@ The agent will then:
    ```
 
 3. **Iterate over every finding** — missing keywords, unparsed sections,
-   suggestions — with a follow-up question wizard whenever a fix needs
-   information only you can supply, and re-score after each fix round.
+   suggestions — with a follow-up question wizard (multiple choice plus
+   free text) whenever a fix needs information only you can supply, and
+   re-score after each fix round. The loop runs until the target score
+   from the preflight wizard is reached or every finding is exhausted.
+   If a finding claims missing or inconsistent work experience, it is
+   verified against the actual PDF first (the scorers can hallucinate
+   this), and a dedicated period-by-period wizard collects employer,
+   role, dates, and achievements from you.
 4. **Report honestly**: known ceilings (the ATS-native variant's
    experience_clarity and project_impact dimensions are bound to Scorer
    B's date/project parser; Taleo on Scorer A pins near ~58 for every
@@ -182,9 +188,86 @@ The agent will then:
    ever judged by the Spanish-dedicated engines — never "fixed" to please
    English-only keyword dictionaries.
 
+You can also run the scorer directly without the agent:
+
+```bash
+python3 .opencode/skills/ats-run/scripts/score.py            # all PDFs
+python3 .opencode/skills/ats-run/scripts/score.py Jean-Pierre.Chauvel.Resume.ats.pdf
+```
+
+Dependencies are handled transparently with [uv](https://docs.astral.sh/uv/):
+the scripts carry PEP 723 inline metadata, and on first run they detect a
+missing dependency, bootstrap `uv` itself if it's not installed, and
+re-executes under `uv run`, which provisions an isolated local environment.
+No manual `pip install` is ever needed. Raw JSON responses and extracted
+text land in `/tmp/ats-run/`.
+
+### The `ats-run-local` skill
+
+A fourth project skill, **`ats-run-local`**, scores the résumés fully
+offline with a local language model: the
+[`SlyGoblin/mistral_ATSscore_generation`](https://huggingface.co/SlyGoblin/mistral_ATSscore_generation)
+LoRA adapter (Apache-2.0) on top of
+[`mistralai/Mistral-7B-Instruct-v0.2`](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.2),
+fine-tuned on résumé/job-description pairs to emit an ATS score. On a Mac
+it runs on the **MPS** (Metal) device.
+
+Skill layout:
+
+```text
+.opencode/skills/ats-run-local/
+├── SKILL.md                       # honesty rules, usage, reporting workflow
+└── scripts/
+    └── score_local.py             # PyTorch + transformers + peft inference, mps device
+```
+
+Usage:
+
+```bash
+# all five résumés against a built-in generic senior Python backend JD
+python3 .opencode/skills/ats-run-local/scripts/score_local.py
+
+# one PDF against a specific job description
+python3 .opencode/skills/ats-run-local/scripts/score_local.py \
+    Jean-Pierre.Chauvel.Resume.ats.pdf --jd job_description.txt
+```
+
+Properties:
+
+- **Lazy uv install** — the script carries PEP 723 metadata (`torch`,
+  `transformers`, `peft`, `accelerate`, `pypdf`) and re-executes under
+  `uv run` on first use, the same mechanism as `ats-run`. The ~14 GB base
+  model is downloaded once into the Hugging Face cache.
+- **MPS on macOS** — selects `mps` on Apple Silicon, CUDA elsewhere, CPU
+  as fallback; greedy decoding for reproducible scores.
+- **Full-justification capture** — generation runs to 512 new tokens and
+  the complete score-plus-justification text is saved under
+  `/tmp/ats-run-local/`, not just the table preview, so its findings can
+  drive the improvement wizard.
+- **Legacy adapter format** — the adapter was saved with PEFT 0.8.2 from
+  a double-wrapped model, so modern PEFT silently drops every LoRA key
+  and runs the bare base model. The script remaps the checkpoint keys
+  and verifies a probe weight before scoring, aborting otherwise.
+- **Experimental signal** — this is a community fine-tune trained on
+  resume/JD pairs with sparse documentation. Treat its scores as one
+  input next to the `ats-run` engines, not as ground truth; Spanish CVs
+  are outside its training distribution. Verified runs (2026-12-07,
+  generic senior-Python-backend JD, two consecutive runs agreeing):
+  all five documents score 51–52 — the model scores every variant
+  nearly identically, which limits its usefulness for *ranking* the
+  variants (contrast with the `ats-run` engines' 85–93 spread).
+- **Improvement wizard** — like `ats-run`, the skill iterates over the
+  model's findings with a target-score wizard up front (you pick the
+  goal), per-finding multiple-choice questions with free text, a
+  dedicated wizard for any missing/inconsistent work-experience period,
+  and rebuild + re-score rounds until the target is reached or the
+  findings are exhausted. Verified caveat: this model emits one generic
+  alignment paragraph rather than discrete findings, so the agent
+  supplements it with its own JD-vs-PDF gap analysis.
+
 Beyond the scripted engines, the five most popular free English ATS
-checkers — [Jobscan](https://www.jobscan.co),
-[Resume Worded](https://resumeworded.com), [Enhancv](https://enhancv.com),
+checkers — [Jobscan](https://www.jobscan.co), [Resume
+Worded](https://resumeworded.com), [Enhancv](https://enhancv.com),
 [Teal](https://www.tealhq.com) and [Rezi](https://www.rezi.ai) — are
 documented in the skill's references as complementary *manual* checks:
 they are account-walled web apps with no public API, so they cannot be

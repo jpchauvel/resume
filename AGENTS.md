@@ -50,10 +50,28 @@ drift; see the `update-readme` skill.)
 
 ## Skills & docs
 
-- Three project skills: `ats-run` (scoring, wizard-driven), `update-readme`
+- Four project skills: `ats-run` (HTTP/deterministic scoring, wizard-driven),
+  `ats-run-local` (offline Mistral LoRA scoring on `mps`), `update-readme`
   (reconcile README's Documents table/page counts with rebuilt PDFs), and
   `find-jobs-and-apply` (job discovery + gated applications). Use them
   rather than reimplementing.
+- Both `ats-run` and `ats-run-local` drive fixes through an **iterative
+  findings wizard**: target score chosen up front, per-finding
+  multiple-choice questions with free text, a dedicated wizard for any
+  missing/inconsistent work-experience period (verified against the PDF
+  first — the scorers hallucinate such findings), then rebuild + re-score
+  rounds until the target score is reached or the findings are exhausted.
+  Never fabricate: owner-supplied data only, per the hard constraints above.
+- `ats-run-local` downloads a ~14 GB Mistral-7B base on first run and runs
+  a community LoRA adapter on the Mac's `mps` device — experimental
+  signal only; its scores never override the `ats-run` engine results,
+  and Spanish CVs are outside its training distribution. Adapter trap:
+  it was saved with PEFT 0.8.2 in a legacy key format that modern PEFT
+  silently drops (runs the bare base model); `score_local.py` remaps
+  and verifies the weights, and aborts if they fail to land. Its
+  "findings" are one generic alignment paragraph (verified 2026-12-07,
+  all five documents 51–52) — the wizard supplements them with its own
+  JD-vs-PDF gap analysis.
 - `find-jobs-and-apply` state lives in `.opencode/skills/find-jobs-and-apply/data/`
   (`db.json`, `profile.json`, `drafts/`, `settings.json`) — **gitignored and
   must never be committed** (real profile data). Same for `.playwright-mcp/`
