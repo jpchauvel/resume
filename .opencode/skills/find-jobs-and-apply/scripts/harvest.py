@@ -126,6 +126,7 @@ def harvest_hn(profile_text: str, max_threads: int = 3) -> list[dict]:
                 "title": text[:90], "company": company,
                  "url": m.group(1) if m else
                      f"https://news.ycombinator.com/item?id={cid}",
+                 "hn_item": f"https://news.ycombinator.com/item?id={cid}",
                  "source": "hn", "text": text[:3000],
             }
             job["match_score"] = match_score(job, prof)
@@ -214,10 +215,13 @@ def save_db(db: dict) -> None:
 
 
 def upsert(db: dict, job: dict) -> bool:
+    """Dedupe by any canonical URL; enriched records are never overwritten."""
+    candidates = {job["url"], job.get("hn_item", "")}
     for j in db["jobs"]:
-        if j["url"] == job["url"]:
-            j.update({k: v for k, v in job.items() if k != "url"})
-            return False
+        known = {j.get("url", ""), j.get("canonical_url", ""),
+                 j.get("source_url", ""), j.get("hn_item", "")}
+        if candidates & known:
+            return False  # already registered; keep existing (enriched) record
     job["status"] = "discovered"
     db["jobs"].append(job)
     return True
