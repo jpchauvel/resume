@@ -103,6 +103,71 @@ kpsewhich moderncv.cls   # should print a path
 
 Then build everything with `make` as shown above.
 
+The `ats-run` skill (OpenCode)
+------------------------------
+
+This repository ships a project-scoped [OpenCode](https://opencode.ai) skill,
+**`ats-run`**, that automates scoring the résumés against the two public ATS
+scoring engines used during development:
+
+- **Scorer A** (`ats-screener.vercel.app`) — LLM-based, text-in, simulates
+  Workday / Taleo / iCIMS / Greenhouse / Lever / SAP / Oracle.
+- **Scorer B** (`resume-ats-mu.vercel.app`) — PDF multipart upload, returns a
+  0–100 score with a per-dimension breakdown and keyword gap analysis.
+
+Skill layout:
+
+```text
+.opencode/skills/ats-run/
+├── SKILL.md                       # workflow: preflight wizard → score → report → fix loop
+├── scripts/
+│   └── score.py                   # scores PDFs against both APIs, prints table + findings
+└── references/
+    ├── resume-versions.md         # the five versions, known ceilings, date/metric conventions
+    └── scorer-apis.md             # endpoints, payloads, response shapes, parser quirks
+```
+
+### Usage
+
+With OpenCode running in this repository, just ask naturally — the skill is
+advertised automatically:
+
+> *score the resumes against the ATS scorers* · *re-run ats-run and push the
+> scores above 90* · *@ats-run check what's holding the Spanish CVs back*
+
+The agent will then:
+
+1. **Run a preflight wizard** asking which versions to score, the target
+   score for each, and how findings requiring missing information should be
+   handled (real data from you vs. honest rephrasing — fabrication is
+   refused outright).
+2. **Score** every requested PDF with both APIs (`scripts/score.py`) and
+   print a formatted summary table:
+
+   ```text
+   ATS SCORE SUMMARY
+   ──────────────────────────────────────────────────────
+   Resume      Scorer A (per-system / avg)          Scorer B
+   Resume.ats  avg 72 [Workday 72 · Taleo 58 · …]   93 Excellent [keyword 100 · …]
+   ```
+
+3. **Iterate over every finding** — missing keywords, unparsed sections,
+   suggestions — with a follow-up question wizard whenever a fix needs
+   information only you can supply, and re-score after each fix round.
+4. **Report honestly**: known ceilings (Spanish versions cap ~56 on
+   Scorer B because its keyword dictionaries are English-only; Taleo pins
+   near ~58 for every layout) are surfaced as noise, not chased.
+
+You can also run the scorer directly without the agent:
+
+```bash
+python3 .opencode/skills/ats-run/scripts/score.py            # all PDFs
+python3 .opencode/skills/ats-run/scripts/score.py Jean-Pierre.Chauvel.Resume.ats.pdf
+```
+
+Raw JSON responses and extracted text land in `/tmp/ats-run/`. The script
+needs `pypdf` (`pip3 install pypdf`); everything else is stdlib.
+
 License
 -------
 
