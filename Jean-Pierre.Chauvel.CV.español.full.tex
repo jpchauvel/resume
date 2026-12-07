@@ -4,16 +4,27 @@
 \documentclass[11pt,a4paper,english]{moderncv}
 % moderncv theme
 \moderncvtheme[grey]{casual}
+% ATS-friendly contact line: replace FontAwesome icon glyphs (which have no
+% Unicode mapping and corrupt ATS text extraction) with plain-text labels
+\renewcommand*{\addresssymbol}{}
+\renewcommand*{\emailsymbol}{}
+\renewcommand*{\homepagesymbol}{}
+\renewcommand*{\whatsappsocialsymbol}{Tel:~}
+\renewcommand*{\linkedinsocialsymbol}{LinkedIn:~}
+\renewcommand*{\githubsocialsymbol}{GitHub:~}
 % document language
 \usepackage[english]{babel}
 % character encoding
 \usepackage[utf8]{inputenc}
 % adjust page margins
 \usepackage[scale=0.8]{geometry}
-% in preamble:
-\SetExpansion[stretch = 70, shrink = 70,] { encoding = {T2A} } { }
-\DeclareMicrotypeSet{t2atext}{encoding=T2A}
-\UseMicrotypeSet{t2atext}
+% in preamble: ATS-friendly typesetting
+% - disable font expansion (it corrupts word spacing in text extraction)
+% - disable hyphenation (it splits keywords such as "Microservices" across lines)
+\microtypesetup{expansion=false}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
 
 %personal data
 \name{Jean-Pierre}{Chauvel}
@@ -24,28 +35,38 @@
 \social[whatsapp]{+51989804478}
 \social[linkedin]{jpchauvel}
 \social[github]{jpchauvel}
-\quote{Con casi dos décadas de experiencia en la creación de soluciones empresariales, me destaco como un defensor de las metodologías ágiles con una sólida experiencia en backend de Python. Mi afinidad por Vim ejemplifica mi fusión de rigor clásico con agilidad contemporánea.}
+\quote{Ingeniero de Software Senior en Python con dos décadas de experiencia en el diseño y la entrega de soluciones empresariales de backend. Firme defensor de las metodologías ágiles (Scrum, XP), con una sólida experiencia en el desarrollo de backend en Python. Una afinidad por Vim que ejemplifica una combinación de rigor clásico y agilidad moderna.}
 
 \begin{document}
 \maketitle
 
-\section{Experiencia Reciente}
+\section{Experiencia Laboral}
 
-\cventry{2024--Presente}{Ingeniero de Software Senior en Python}{Globant}{Lima--Peru}{}
+\cventry{2024--2026}{Ingeniero de Software Senior en Python}{Globant}{Lima--Perú}{}
 {
 \url{https://globant.com}
 \newline{}
 \begin{itemize}
-    \item \textbf{Autodesk}
+    \item \textbf{EDM (Enterprise Data Management) de Autodesk}
         \newline{}
         \url{https://www.autodesk.com}
         \begin{itemize}
-            \item Encabecé la planificación, el desarrollo y la demostración de un PoC (Prueba de Concepto) de gran impacto utilizando Splunk para un análisis integral de registros, destacando la ingesta de datos en tiempo real rentable, la correlación y la obtención de información procesable para impulsar la toma de decisiones organizacionales y la eficiencia operativa.
-            \item Brindé un apoyo y liderazgo fundamentales en la transición de Kibana a Splunk Federated Search, reduciendo meticulosamente la sobrecarga de ingesta de datos y logrando ahorros de costos medibles, al tiempo que optimicé los flujos de trabajo de análisis y habilité capacidades escalables de análisis de registros centralizados.
-            \item Concibí, diseñé y ejecuté un robusto PoC que ilustra el proceso de realizar migraciones de esquemas en bases de datos Amazon RDS a través de Cloud OS v3, aprovechando una pila de infraestructura basada en ECS (Python, Flask, SQLAlchemy, Alembic, Docker) desplegada sin inconvenientes en múltiples regiones, demostrando eficazmente la resiliencia y mantenibilidad de la solución en condiciones similares a las de producción.
-            \item Demostré competencia técnica al diseñar e implementar un PoC para orquestar migraciones de esquemas en bases de datos RDS a través de Cloud OS v3 en una infraestructura Serverless (Python, Flask, SQLAlchemy, Alembic), desplegándolo en múltiples regiones para promover una escalabilidad rápida, un mínimo costo operativo y un mayor mantenimiento de las migraciones de bases de datos.
+            \item Mantuve y mejoré los servicios de MDM (Master Data Management) para cuentas de organizaciones, contactos de personas y conexiones organización–persona, con un throughput mensual máximo de 500 millones de registros y una disponibilidad de plataforma del 99,99\%, asegurando el procesamiento preciso de los registros de origen, víctima y superviviente (golden) dentro de un equipo de cinco personas.
+            \item Diseñé, implementé y mantuve funciones de AWS Lambda y trabajos ETL de AWS Glue que respaldan los flujos de trabajo de consolidación de registros superviviente/víctima.
+            \item Colaboré con los equipos de ingeniería de datos y de almacén de datos para investigar, validar y resolver problemas de calidad y procesamiento de datos en los flujos de trabajo de MDM.
+            \item Gestioné el aprovisionamiento y la actualización de la infraestructura de recursos en la nube utilizando Terraform.
         \end{itemize}
-        \textbf{Tools:} Splunk, Kibana, Python, Flask, SQLAlchemy, Alembic, MySQL, Mock, Git, Docker, Docker, Serverless, ECS, Amazon RDS
+        \textbf{Herramientas:} Python, AWS, Lambda, SQS, Glue, DynamoDB, Docker, Snowflake, Apache Airflow, Terraform
+    \item \textbf{DBCo (Database Company) de Autodesk}
+        \newline{}
+        \url{https://www.autodesk.com}
+        \begin{itemize}
+            \item Encabecé la planificación, el desarrollo y la demostración de un PoC (Prueba de Concepto) de gran impacto utilizando Splunk para un análisis integral de registros, destacando la ingesta de datos en tiempo real rentable, la correlación y la obtención de información procesable para impulsar la toma de decisiones organizacionales y la eficiencia operativa, en colaboración con un equipo de ingeniería de siete personas.
+            \item Brindé un apoyo y liderazgo fundamentales en la transición de Kibana a Splunk Federated Search, reduciendo meticulosamente la sobrecarga de ingesta de datos y logrando un ahorro acumulado de casi 100 mil USD en costos operativos de AWS y Splunk, al tiempo que optimicé los flujos de trabajo de análisis y habilité capacidades escalables de análisis de registros centralizados.
+            \item Concibí, diseñé y ejecuté un robusto PoC que ilustra el proceso de realizar migraciones de esquemas en bases de datos Amazon Relational Database Service (RDS) a través de Cloud OS v3, aprovechando una pila de infraestructura basada en ECS (Python, Flask, SQLAlchemy, Alembic, Docker) desplegada sin inconvenientes en múltiples regiones, demostrando eficazmente la resiliencia y mantenibilidad de la solución en condiciones similares a las de producción.
+            \item Demostré competencia técnica al diseñar e implementar un PoC para orquestar migraciones de esquemas en bases de datos RDS a través de Cloud OS v3 en una infraestructura Serverless (Python, Flask, SQLAlchemy, Alembic), desplegándolo en múltiples regiones para promover una escalabilidad rápida, un mínimo costo operativo y una mejor mantenibilidad de las migraciones de bases de datos.
+        \end{itemize}
+        \textbf{Herramientas:} Splunk, Kibana, Python, Flask, SQLAlchemy, Alembic, MySQL, Mock, Git, Docker, Serverless, ECS, Amazon RDS
 \end{itemize}
 }
 
@@ -68,16 +89,16 @@
         \newline{}
         \url{https://www.tribalplanet.com}
         \begin{itemize}
-            \item Orquesté el plano arquitectónico y lideré el desarrollo del backend, manteniendo una infraestructura de aplicación de vanguardia.
+            \item Orquesté el plano arquitectónico y lideré el desarrollo del backend, manteniendo una infraestructura de aplicación de vanguardia que sostuvo una base de 50 mil usuarios con aproximadamente 2 mil interacciones diarias y un 90\% de disponibilidad, dentro de un equipo de once personas.
             \item Elevé la cobertura de pruebas con un enfoque de TDD para un entorno de producción impermeable y resistente a errores.
-            \item Innové un robusto pipeline de despliegue continuo utilizando CircleCI y AWS EKS para agilizar la entrega de software.
+            \item Innové un robusto pipeline de despliegue continuo utilizando CircleCI y Amazon Elastic Kubernetes Service (AWS EKS) para agilizar la entrega de software.
             \item Mejoré el rendimiento descargando tareas computacionalmente intensivas a trabajos de Celery, optimizando operaciones asíncronas.
             \item Desarrollé un sistema automatizado de moderación de contenido utilizando AWS Rekognition y Azure Cognitive Services que mantuvo la calidad y el cumplimiento del contenido.
         \end{itemize}
         \textbf{Herramientas:} Python, asyncio, Flask, SQLAlchemy, MySQL, MongoDB, Mock, Git, Docker
     \item \textbf{Banca móvil de Scotiabank}
         \begin{itemize}
-            \item Contribuí al desarrollo de la aplicación iOS usando Objective-C, asegurando la adherencia a las mejores prácticas de la industria y una experiencia de usuario consistente.
+            \item Contribuí al desarrollo de la aplicación iOS dentro de un equipo de 15 personas, usando Objective-C y asegurando la adherencia a las mejores prácticas de la industria y una experiencia de usuario consistente.
             \item Mantuve los principios de TDD para garantizar una cobertura completa de pruebas unitarias, fomentando la fiabilidad en las liberaciones de la aplicación.
             \item Utilicé el modelo de ramificación GitFlow para mantener un ritmo de versionado de software estable y metódico.
         \end{itemize}
@@ -94,9 +115,9 @@
         \begin{itemize}
             \item Estuve activo en la mejora y expansión de la aplicación iOS mediante el uso de Objective-C, asegurando meticulosamente que cada módulo se alinee con los estándares de la industria y las mejores prácticas vigentes, proporcionando así una experiencia de usuario uniforme y sin interrupciones en diversas plataformas de dispositivos.
             \item Me adherí diligentemente al Test-Driven Development (TDD) para asegurar la implementación de pruebas unitarias robustas, lo cual contribuye significativamente a la estabilidad y fiabilidad de la aplicación, minimizando así las interrupciones en la producción y mejorando la satisfacción del usuario con cada lanzamiento de software.
-            \item Implementado la estrategia de ramificación GitFlow para gestionar sistemáticamente los procesos de desarrollo y lanzamiento, asegurando un enfoque disciplinado y consistente en la versionado del software, lo que facilita transiciones y actualizaciones más suaves en el ciclo de vida de la aplicación, mejorando la colaboración del equipo y la eficiencia en el manejo de los plazos del proyecto.
+            \item Implementé la estrategia de ramificación GitFlow para gestionar sistemáticamente los procesos de desarrollo y lanzamiento, asegurando un enfoque disciplinado y consistente en la versionado del software, lo que facilita transiciones y actualizaciones más suaves en el ciclo de vida de la aplicación, mejorando la colaboración del equipo y la eficiencia en el manejo de los plazos del proyecto.
         \end{itemize}
-        \textbf{Herramientas:} Objective-C (iOS), OCMockito, Core Location, Google Maps, Circle CI, Hock- eyApp, CocoaPods
+        \textbf{Herramientas:} Objective-C (iOS), OCMockito, Core Location, Google Maps, CircleCI, HockeyApp, CocoaPods
 \end{itemize}
 }
 
@@ -111,7 +132,7 @@
             \item Mantuve los principios de TDD para garantizar una cobertura completa de las pruebas unitarias, fomentando la fiabilidad en las versiones de la aplicación.
             \item Utilicé el modelo de ramificación GitFlow para mantener un ritmo de versionado de software estable y metódico.
         \end{itemize}
-        \textbf{Herramientas:} Objective-C (iOS), AFNetworking, OCUnit (SenTestingKit), OCHamcrest, Python, Django, Django RESTFramework, nose, Mock, Gunicorn, Supervisord, XML, Travis-CI, Fabric
+        \textbf{Herramientas:} Objective-C (iOS), AFNetworking, OCUnit (SenTestingKit), OCHamcrest, Python, Django, Django REST Framework, nose, Mock, Gunicorn, Supervisord, XML, Travis-CI, Fabric
 \end{itemize}
 }
 
@@ -122,11 +143,11 @@
     \begin{itemize}
         \item \textbf{Copa Master}
             \begin{itemize}
-                \item Fui pionero en el ciclo de vida completo del proyecto desde la arquitectura hasta el mantenimiento del backend, enfatizando en una estrategia de desarrollo ágil y adaptable.
+                \item Fui pionero en el ciclo de vida completo del proyecto desde la arquitectura hasta el mantenimiento del backend, enfatizando una estrategia de desarrollo ágil y adaptable.
                 \item Adopté un enfoque centrado en TDD asegurando el control de calidad a través de pruebas exhaustivas, lo que llevó a un proceso de despliegue sin contratiempos.
-                \item Diseñé y ajustó un pipeline de despliegue continuo, transitando fluidamente de CircleCI a AWS EKS, maximizando la eficiencia y fiabilidad del despliegue.
+                \item Diseñé y ajusté un pipeline de despliegue continuo, transitando fluidamente de CircleCI a AWS EKS, maximizando la eficiencia y fiabilidad del despliegue.
             \end{itemize}
-            \textbf{Herramientas:} Python, Django, PostgreSQL, JQuery, nose, Mock, Gunicorn, Supervisord, HTML5, CSS3, Git, Docker
+            \textbf{Herramientas:} Python, Django, PostgreSQL, jQuery, nose, Mock, Gunicorn, Supervisord, HTML5, CSS3, Git, Docker
     \end{itemize}
 }
 
@@ -144,16 +165,16 @@
             \item Fomenté una cultura de desarrollo ágil mediante la capacitación a clientes y colegas, mejorando la dinámica de equipo y los resultados del proyecto.
             \item Lideré la concepción del proyecto, diseñando una arquitectura de backend resistente y escalable que resultó en una impresionante cobertura de código del 90\% mediante pruebas rigurosas.
             \item Desarrollé un robusto pipeline de despliegue continuo con CircleCI, optimizando el ciclo de vida de lanzamiento del software.
-            \item Diseñé e implementó un sistema de entrega de correos electrónicos asíncrono utilizando Celery con RabbitMQ, mejorando dramáticamente la eficiencia y la capacidad de respuesta de las funciones de comunicación.
+            \item Diseñé e implementé un sistema de entrega de correos electrónicos asíncrono utilizando Celery con RabbitMQ, mejorando dramáticamente la eficiencia y la capacidad de respuesta de las funciones de comunicación.
             \item Mejoré las capacidades de búsqueda de texto mediante la integración de Apache Solr, proporcionando una experiencia de usuario superior con resultados de búsqueda rápidos y precisos.
         \end{itemize}
-        \textbf{Herramientas:} Python, Django, Celery, RabbitMQ, PostgreSQL, Apache Solr, JQuery, nose, Mock, Gunicorn, Supervisord, Stripe, HTML5, CSS3, Git, CircleCI, Fabric
+        \textbf{Herramientas:} Python, Django, Celery, RabbitMQ, PostgreSQL, Apache Solr, jQuery, nose, Mock, Gunicorn, Supervisord, Stripe, HTML5, CSS3, Git, CircleCI, Fabric
 \end{itemize}
 }
 
 \subsection{}
 
-\cventry{2013--2014}{Ingeniero Senior de Software en Python}{Bit Zeppelin}{Lima--Peru}{}
+\cventry{2013--2014}{Ingeniero de Software Senior en Python}{Bit Zeppelin}{Lima--Perú}{}
 {
 \begin{itemize}
     \item \textbf{Un sistema ERP sin nombre}
@@ -165,13 +186,13 @@
     \item \textbf{Una aplicación web de crédito hipotecario}
         \begin{itemize}
             \item Asumí la total responsabilidad del mantenimiento del backend de una aplicación web crítica de crédito hipotecario, centrando mis esfuerzos en mejorar el rendimiento y la estabilidad del sistema a través de meticulosas revisiones y optimizaciones del código.
-            \item Dediqué a mantener una alta calidad del código, apliqué rigurosamente metodologías de pruebas unitarias a todas las modificaciones para asegurar que cada cambio cumpliera con los estándares predefinidos y no introdujera regresiones ni nuevos errores.
+            \item Comprometido con mantener una alta calidad del código, apliqué rigurosamente metodologías de pruebas unitarias a todas las modificaciones para asegurar que cada cambio cumpliera con los estándares predefinidos y no introdujera regresiones ni nuevos errores.
         \end{itemize}
         \textbf{Herramientas:} Python, Tornado, MongoDB, jQuery, HTML5, CSS3
     \item \textbf{Bolsa de trabajo de la UPC}
         \begin{itemize}
-            \item Fui encargado del mantenimiento continuo de los sistemas de backend para la plataforma de banca móvil de Scotiabank, enfocándome en optimizar el manejo de datos y el procesamiento de transacciones para mejorar la experiencia del usuario y la fiabilidad del sistema.
-            \item Estuve comprometido con asegurar la estabilidad y fiabilidad de la plataforma, empleé pruebas unitarias en todas las nuevas implementaciones de código para validar la funcionalidad y prevenir interrupciones en el servicio, adhiriéndome a estrictos protocolos de aseguramiento de calidad.
+            \item Fui encargado del mantenimiento continuo de los sistemas de backend para la plataforma de bolsa de trabajo de la UPC, enfocándome en optimizar el manejo de datos y el procesamiento de transacciones para mejorar la experiencia del usuario y la fiabilidad del sistema.
+            \item Para asegurar la estabilidad y fiabilidad de la plataforma, empleé pruebas unitarias en todas las nuevas implementaciones de código para validar la funcionalidad y prevenir interrupciones en el servicio, adhiriéndome a estrictos protocolos de aseguramiento de calidad.
         \end{itemize}
         \textbf{Herramientas:} Python, Django, PostgreSQL, Gunicorn, Supervisord, HTML5, CSS3
 \end{itemize}
@@ -179,7 +200,7 @@
 
 \subsection{}
 
-\cventry{2012--2013}{Ingeniero de Software Senior en iOS y Python}{Taller Technologies}{Lima--Peru}{}
+\cventry{2012--2013}{Ingeniero de Software Senior en iOS y Python}{Taller Technologies}{Lima--Perú}{}
 {
 \begin{itemize}
     \item \textbf{TList}
@@ -208,7 +229,7 @@
 
 \subsection{}
 
-\cventry{2010--2012}{Ingeniero de Software Senior en iOS y Python/Gerente de Proyecto/Socio de la Empresa}{Bit Zeppelin}{Lima--Peru}{}
+\cventry{2010--2012}{Ingeniero de Software Senior en iOS y Python/Gerente de Proyecto/Socio de la Empresa}{Bit Zeppelin}{Lima--Perú}{}
 {
 \begin{itemize}
     \item \textbf{Aplicación de Teleticket}
@@ -237,21 +258,21 @@
             \item Las pruebas de la aplicación se realizaron manualmente, involucrando simulaciones detalladas de interacciones de usuarios para encontrar errores y evaluar la usabilidad, sin utilizar frameworks de pruebas automatizadas.
             \item El desarrollo de backend subcontratado requirió una coordinación y comunicación estrictas para integrar servicios de terceros de manera fluida con las operaciones de frontend, asegurando el cumplimiento de las especificaciones y los plazos del proyecto.
         \end{itemize}
-        \textbf{Herramientas:} Objective-C, Facebook’s Three20
+        \textbf{Herramientas:} Objective-C, Three20 de Facebook
 \end{itemize}
 }
 
 \subsection{}
 
-\cventry{2010}{Ingeniero de Software Senior en Python y C\#}{ICTEC}{Lima--Peru}{}
+\cventry{2010}{Ingeniero de Software Senior en Python y C\#}{ICTEC}{Lima--Perú}{}
 {
 \begin{itemize}
     \item \textbf{Neoauto}
         \begin{itemize}
             \item Participé en una sesión de mantenimiento integral destinada a mejorar la eficiencia operativa del sistema, con un enfoque específico en la integración del módulo avanzado de publicidad. Esta integración no solo optimiza los algoritmos de colocación de anuncios, sino que también aprovecha técnicas de segmentación de vanguardia para mejorar el compromiso del usuario y las capacidades de generación de ingresos.
         \end{itemize}
-        \textbf{Herramientas:}  Python, Django, MySQL, jQuery, HTML, CSS, Subversion
-    \item \textbf{VHF Radio Device Driver for Orion}
+        \textbf{Herramientas:} Python, Django, MySQL, jQuery, HTML, CSS, Subversion
+    \item \textbf{Controlador de dispositivo de radio VHF para Orion}
         \begin{itemize}
             \item Aprovechando las capacidades fundamentales de una interfaz de software existente que facilitaba la comunicación con el sistema de radio, diseñé un prototipo avanzado para el controlador de Orion utilizando Python. Este prototipo incorporó la replicación estratégica de la carga útil del software mencionado, permitiendo así la interoperabilidad sin problemas entre sistemas de radio diversos a través del modelo basado en Python, demostrando así el potencial para la integración escalable en tecnologías de comunicación.
             \item Al pasar de la fase de prototipo a la producción, desarrollé meticulosamente la versión definitiva del controlador de Orion usando C\#, enfocándome en la robustez y la eficiencia. Este proceso de desarrollo no solo involucró la codificación, sino también la integración meticulosa y el empaquetado del controlador en el producto final, asegurando que el software cumpliera con todos los requisitos operativos y estuviera listo para su implementación en entornos complejos, mejorando así la infraestructura de comunicación.
@@ -263,7 +284,7 @@
 
 \subsection{}
 
-\cventry{2006--2009}{Ingeniero de Software Python de Nivel Mid-Senior}{Aureal}{Lima--Peru}{}
+\cventry{2006--2009}{Ingeniero de Software Python Semi-Senior}{Aureal}{Lima--Perú}{}
 {
 \begin{itemize}
     \item \textbf{Neoauto}
@@ -274,7 +295,7 @@
             \item Fui responsable de compilar un conjunto exhaustivo de documentación técnica utilizando Sphinx, que incluía detallados docstrings de Python que sirvieron como una herramienta de referencia crucial para las fases de desarrollo actuales y futuras, asegurando la consistencia y comprensión en todo el equipo técnico.
             \item Desarrollé simultáneamente las plataformas Aptitus y Neoauto, lo que requirió la creación de bibliotecas centrales robustas que se utilizaron en ambos proyectos para agilizar los procesos de desarrollo, reducir la redundancia y mantener un alto estándar de eficiencia y reutilización del código.
         \end{itemize}
-        \textbf{Herramientas:} Python 2.5, Django 1.x, OpenID, Memcached, South, MySQL, CSS, HTML, Vanilla Javascript, Subversio
+        \textbf{Herramientas:} Python 2.5, Django 1.x, OpenID, Memcached, South, MySQL, CSS, HTML, Vanilla JavaScript, Subversion
     \item \textbf{Aptitus}
         \begin{itemize}
             \item Como líder técnico del proyecto, encabecé el equipo de desarrollo, guiando estratégicamente las decisiones arquitectónicas y asegurando la integración de tecnologías de vanguardia para cumplir con los objetivos del proyecto, mientras fomentaba un ambiente propicio para la resolución innovadora de problemas y el desarrollo de software de alta calidad.
@@ -282,28 +303,37 @@
             \item Fui responsable de compilar toda la documentación técnica utilizando Sphinx, documentando meticulosamente los docstrings de Python para crear un repositorio de documentación comprensivo y navegable que apoya tanto las necesidades actuales del proyecto como los esfuerzos de mantenimiento futuro, proporcionando explicaciones claras y detalladas de las funcionalidades del código y las APIs.
             \item Desarrollé simultáneamente las plataformas Aptitus y Neoauto, lo que requirió la creación de bibliotecas centrales robustas que se utilizaron en ambos proyectos para agilizar los procesos de desarrollo, reducir la redundancia y mantener un alto estándar de eficiencia y reusabilidad del código.
         \end{itemize}
-        \textbf{Herramientas:} Python 2.5, Django 1.x, OpenID, Memcached, South, MySQL, CSS, HTML, Vanilla Javascript, Subversion
-    \item \textbf{Americatel's ERP}
+        \textbf{Herramientas:} Python 2.5, Django 1.x, OpenID, Memcached, South, MySQL, CSS, HTML, Vanilla JavaScript, Subversion
+    \item \textbf{ERP de Americatel}
         \begin{itemize}
             \item Estuve activo en el mantenimiento sistemático y la mejora de las funcionalidades del software, centrado en la integración y despliegue de nuevas características diseñadas para optimizar el rendimiento del sistema y la interacción del usuario, asegurando la alineación con los objetivos estratégicos del proyecto y los requisitos operativos.
             \item Empleé un sofisticado enfoque de gestión de proyectos de estilo cascada, donde las fases de pruebas exhaustivas fueron estratégicamente programadas para seguir a la finalización de todas las actualizaciones de desarrollo, facilitando así un proceso de validación ágil y eficiente para mantener los más altos estándares de integridad y fiabilidad del software.
         \end{itemize}
-        \textbf{Herramientas:} Python 2.4, Django 0.95, MySQL, CSS, HTML, Vanilla Javascript, Subversion
+        \textbf{Herramientas:} Python 2.4, Django 0.95, MySQL, CSS, HTML, Vanilla JavaScript, Subversion
 \end{itemize}
 }
 
 \subsection{}
 
+\section{Habilidades}
+\cvlistitem{Lenguajes: Python, JavaScript, Objective-C, Swift, C\#, Java, Groovy, SQL, Bash}
+\cvlistitem{Frameworks de Python: Django, Flask, Tornado, Zope, SQLAlchemy, asyncio, Celery}
+\cvlistitem{Nube y DevOps: AWS (Lambda, Glue, SQS, ECS, EKS, RDS, Rekognition), Docker, Terraform, Gunicorn, Supervisord, Fabric}
+\cvlistitem{Bases de datos y datos: PostgreSQL, MySQL, MongoDB, DynamoDB, Snowflake, Apache Airflow, Apache Solr, RabbitMQ}
+\cvlistitem{CI/CD y pruebas: CircleCI, Jenkins, Travis CI, Atlassian Bamboo, Git, GitFlow, TDD, Mock, nose, Selenium, OCUnit, OCHamcrest}
+\cvlistitem{Observabilidad y otros: Splunk, Kibana, Scrum, Programación Extrema (XP), Microservicios, REST, HTML5, CSS3, jQuery}
+\cvlistitem{Idiomas: Español (nativo), Inglés (fluido)}
+
 \section{Educación}
 \cventry{1999--2002}
-    {Título de Pregrado}
+    {Título de Pregrado en Ciencias de la Información}
     {Instituto Superior Tecnológico de Ciencias de la Información}{Lima--Perú}
     {}{Antiguo Instituto de Ciencias de la Información de la Universidad Nacional de Ingeniería}
 
 \subsection{}
 
 \cventry{1996--1998}
-    {Diploma}
+    {Diploma de Educación Secundaria}
     {Colegio de la Inmaculada}{Lima--Perú}
     {}{}
 

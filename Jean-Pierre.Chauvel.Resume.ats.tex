@@ -1,0 +1,128 @@
+%% start of file `Jean-Pierre.Chauvel.Resume.ats.tex'
+%% Copyright 2026 Jean-Pierre Chauvel <jean.pierre@chauvel.org>
+%%
+%% ATS-native, single-column, 2-page condensed resume.
+%% Deliberately avoids moderncv: no icons, no side columns, no glyphs;
+%% standard section headers, title-first entry format, ASCII-safe layout.
+
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage[a4paper,top=1.3cm,bottom=1.3cm,left=1.8cm,right=1.8cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{titlesec}
+
+\setlist[itemize]{nosep,leftmargin=1.2em,topsep=0pt,partopsep=0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.5pt}
+\pagestyle{empty}
+
+\titleformat{\section}{\large\bfseries\uppercase}{}{0pt}{}[\vspace{-8pt}\rule{\textwidth}{0.4pt}]
+\titlespacing{\section}{0pt}{5pt}{2pt}
+
+% entry heading: title | employer -- location, right-aligned dates
+\newcommand{\entry}[3]{\textbf{#1} \,|\, #2 \hfill #3\par}
+
+\begin{document}
+
+{\Huge\bfseries Jean-Pierre Chauvel}\par
+\vspace{2pt}
+{\large Senior Python Software Engineer}\par
+\vspace{2pt}
+Lima, Peru \textbullet{} jean.pierre@chauvel.org \textbullet{} +51989804478 \textbullet{}
+\href{https://www.linkedin.com/in/jpchauvel}{linkedin.com/in/jpchauvel} \textbullet{}
+\href{https://github.com/jpchauvel}{github.com/jpchauvel} \textbullet{} www.chauvel.org
+
+\section{Professional Summary}
+Senior Python Software Engineer with two decades of experience designing and delivering enterprise backend solutions on AWS-based, high-traffic platforms. Strong advocate of agile methodologies (Scrum, XP) with deep expertise in Python backend development, Test-Driven Development (TDD), and cloud infrastructure. Proven record of delivering nearly 100K USD in operational cost savings, sustaining a 50,000-user platform, and contributing within and leading teams of up to 15 engineers.
+
+\section{Skills}
+\textbf{Languages:} Python, JavaScript, SQL, Bash, Objective-C, Swift, C\#, Java, Groovy\par
+\textbf{Python Frameworks:} Django, Flask, Tornado, Zope, SQLAlchemy, asyncio, Celery\par
+\textbf{Cloud and DevOps:} AWS (Lambda, Glue, SQS, ECS, EKS, RDS, Rekognition), Docker, Terraform, Gunicorn, Supervisord\par
+\textbf{Databases and Data:} PostgreSQL, MySQL, MongoDB, DynamoDB, Snowflake, Apache Airflow, Apache Solr, RabbitMQ\par
+\textbf{CI/CD and Testing:} CircleCI, Jenkins, Travis CI, Atlassian Bamboo, Git, GitFlow, TDD, Selenium, Mock, nose\par
+\textbf{Practices:} Scrum, Extreme Programming (XP), microservices, REST APIs, HTML5, CSS3, jQuery
+
+\section{Languages and Community}
+\textbf{Spoken Languages:} Spanish (native), English (fluent).\par
+\textbf{Community:} Contributor to open-source software and to the Python Per\u{u} community; author of a technical blog on programming and software engineering at \href{https://chauvel.org}{chauvel.org}.
+
+\section{Work Experience}
+
+\entry{Senior Python Software Engineer}{Globant -- Lima, Peru}{2024--2026}
+\textbf{Autodesk -- Enterprise Data Management (EDM):} \href{https://www.autodesk.com}{autodesk.com}
+\begin{itemize}
+    \item Maintained and enhanced Master Data Management (MDM) services for Organization Accounts, Person Contacts, and Organization--Person Connections, delivering peak monthly throughput of 500M records and 99.99\% platform uptime within a five-person team.
+    \item Designed, implemented, and maintained AWS Lambda functions and AWS Glue ETL jobs supporting survivor/victim record consolidation workflows, collaborating with data engineering and data warehouse teams to resolve data quality and processing issues across MDM workflows.
+    \item Managed infrastructure provisioning and updates for cloud resources using Terraform.
+\end{itemize}
+\textbf{Autodesk -- DBCo (Database Company):}
+\begin{itemize}
+    \item Spearheaded, within a seven-person team, a high-impact Proof of Concept (PoC) utilizing Splunk for comprehensive log analysis, highlighting cost-effective real-time data ingestion, correlation, and actionable insights.
+    \item Reduced data ingestion overhead and delivered nearly 100K USD in cumulative AWS and Splunk operational cost savings by leading the transition from Kibana to Splunk Federated Search.
+    \item Conceived, architected, and executed PoCs for schema migrations on Amazon Relational Database Service (RDS) databases via Cloud OS v3, deployed across multiple regions on ECS-based and Serverless stacks (Python, Flask, SQLAlchemy, Alembic, Docker).
+\end{itemize}
+
+\entry{Senior Python Software Engineer}{Encora -- Lima, Peru}{2017--2023}
+\textbf{Goodyear -- AndGo:} \href{https://www.andgonow.com}{andgonow.com}
+\begin{itemize}
+    \item Spearheaded comprehensive technical specifications and diagrams to crystallize product requirements, facilitating seamless communication between developers and stakeholders.
+    \item Implemented Test-Driven Development (TDD): designed, wrote, and tested unit, integration, and end-to-end tests with above 90\% code coverage; decomposed a monolithic service into focused microservices, rearchitecting the database schema into a scalable, resilient design.
+    \item Led the development of a critical calendar-events automation feature, improving process efficiency through meticulous forward-planning.
+\end{itemize}
+\textbf{Tribal Planet -- MPACT:}
+\begin{itemize}
+    \item Orchestrated the architecture and backend development of an application infrastructure sustaining a 50,000-user base with approximately 2,000 daily engagements at 90\% uptime, within an eleven-person team.
+    \item Engineered an automated content moderation system using AWS Rekognition and Azure Cognitive Services; improved performance by offloading computationally intensive tasks to optimized Celery jobs; built a continuous deployment pipeline with CircleCI and Amazon Elastic Kubernetes Service (AWS EKS).
+\end{itemize}
+\textbf{Scotiabank -- Mobile Banking:}
+\begin{itemize}
+    \item Contributed to the iOS app within a 15-person team, using Objective-C and Test-Driven Development (TDD) with comprehensive unit test coverage and GitFlow versioning.
+\end{itemize}
+
+\entry{iOS Software Engineer}{Dipoo SAC -- Lima, Peru}{2017}
+Enhanced and expanded the Bederr iOS application (Objective-C, OCMockito, Core Location), aligning each module with industry best practices, applying TDD, and managing releases with GitFlow.
+
+\entry{iOS Software Engineer}{Freelance -- Lima, Peru}{2016--2017}
+Developed the Ensayos Impopulares iOS app (Objective-C, AFNetworking, OCUnit) with a Django and Django REST Framework backend.
+
+\entry{Senior Python Software Engineer}{Freelance -- Lima, Peru}{2016}
+Delivered the Copa Master platform end-to-end (Django, PostgreSQL) with TDD and a continuous deployment pipeline on CircleCI and AWS EKS.
+
+\entry{Senior Python Software Engineer}{PASTPRESENTFUTURE -- Lima, Peru}{2014}
+Engineered the Doccupations backend (Django, Celery, RabbitMQ, Stripe), integrated Apache Solr for fast, accurate text search, built an asynchronous email delivery system, and achieved 90\% code coverage.
+
+\entry{Senior Python Software Engineer}{Bit Zeppelin -- Lima, Peru}{2013--2014}
+Architected a web interface for the Tryton ERP after reverse-engineering its undocumented API; maintained a mortgage credit web application and the UPC job board with rigorous unit and end-to-end testing.
+
+\entry{Senior iOS \& Python Software Engineer}{Taller Technologies -- Lima, Peru}{2012--2013}
+Architected the TList iOS frontend (chat, profiles, peer search) and built a Jenkins CI pipeline deploying to TestFlight; developed mission-critical components with Zope Interfaces and delivered Python testing training as a Python trainer.
+
+\entry{Senior iOS \& Python Software Engineer / Project Manager / Company Partner}{Bit Zeppelin -- Lima, Peru}{2010--2012}
+Led teams of four to five developers across Teleticket's event app, tootalk (Speex codec in C, Linphone rebranding), and mitiempo.pe; gathered requirements, ran scrum ceremonies, and reported bi-weekly to clients.
+
+\entry{Senior Python \& C\# Software Engineer}{ICTEC -- Lima, Peru}{2010}
+Maintained the Neoauto advertising platform and delivered the Orion VHF radio device driver (Python prototype, C\# production driver), approved by the Quality Assurance Committee of the Peruvian Army.
+
+\entry{Mid-Senior Python Software Engineer}{Aureal -- Lima, Peru}{2006--2009}
+Technical lead for the Neoauto and Aptitus classifieds platforms; championed Extreme Programming (XP), TDD, and pair programming; compiled technical documentation with Sphinx and built shared core libraries across both platforms.
+
+\section{Key Projects}
+\textbf{Autodesk Enterprise Data Management (MDM)} -- Python, AWS Lambda, AWS Glue, DynamoDB, Snowflake, Apache Airflow, Terraform; 500M records/month peak throughput, 99.99\% uptime.\par
+\textbf{Tribal Planet MPACT} -- Python, Flask, SQLAlchemy, Celery, AWS Rekognition, Azure Cognitive Services; 50,000 users, 2,000 daily engagements, 90\% uptime.\par
+\textbf{Goodyear AndGo} -- Python, asyncio, Flask, SQLAlchemy, PostgreSQL; monolith-to-microservices migration, above 90\% test coverage.
+
+\section{Education}
+\entry{Undergraduate Degree in Information Sciences}{Instituto Superior Tecnológico de Ciencias de la Información -- Lima, Peru}{1999--2002}
+Formerly Instituto de Ciencias de la Información, Universidad Nacional de Ingeniería.
+\entry{High School Diploma}{Colegio de la Inmaculada -- Lima, Peru}{1996--1998}
+
+\section{References}
+Robert Werner -- Senior Software Engineer, Goodyear Tire \& Rubber -- \href{https://www.linkedin.com/in/robertmdwerner}{linkedin.com/in/robertmdwerner}\par
+Sandra Quiroz -- Head of Development, Encora Lima -- \href{https://www.linkedin.com/in/sandradiazquiroz}{linkedin.com/in/sandradiazquiroz}\par
+Breno Colom -- Software Engineer, Scrapinghub -- \href{https://linkedin.com/in/brenocolom}{linkedin.com/in/brenocolom}
+
+\end{document}

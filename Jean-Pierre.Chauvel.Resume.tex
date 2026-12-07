@@ -4,16 +4,27 @@
 \documentclass[11pt,a4paper,english]{moderncv}
 % moderncv theme
 \moderncvtheme[grey]{casual}
+% ATS-friendly contact line: replace FontAwesome icon glyphs (which have no
+% Unicode mapping and corrupt ATS text extraction) with plain-text labels
+\renewcommand*{\addresssymbol}{}
+\renewcommand*{\emailsymbol}{}
+\renewcommand*{\homepagesymbol}{}
+\renewcommand*{\whatsappsocialsymbol}{Tel:~}
+\renewcommand*{\linkedinsocialsymbol}{LinkedIn:~}
+\renewcommand*{\githubsocialsymbol}{GitHub:~}
 % document language
 \usepackage[english]{babel}
 % character encoding
 \usepackage[utf8]{inputenc}
 % adjust page margins
 \usepackage[scale=0.8]{geometry}
-% in preamble:
-\SetExpansion[stretch = 70, shrink = 70,] { encoding = {T2A} } { }
-\DeclareMicrotypeSet{t2atext}{encoding=T2A}
-\UseMicrotypeSet{t2atext}
+% in preamble: ATS-friendly typesetting
+% - disable font expansion (it corrupts word spacing in text extraction)
+% - disable hyphenation (it splits keywords such as "Microservices" across lines)
+\microtypesetup{expansion=false}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
 
 %personal data
 \name{Jean-Pierre}{Chauvel}
@@ -25,14 +36,14 @@
 \social[whatsapp]{+51989804478}
 \social[linkedin]{jpchauvel}
 \social[github]{jpchauvel}
-\quote{Boasting nearly two decades of crafting enterprise solutions, I stand as a champion of agile methodologies with a robust Python backend expertise. My affinity for Vim epitomizes my fusion of classic rigor with contemporary agility.}
+\quote{Senior Python Software Engineer with two decades of experience designing and delivering enterprise backend solutions. A strong advocate of agile methodologies (Scrum, XP), with deep expertise in Python backend development. An affinity for Vim that embodies a blend of classical rigor and modern agility.}
 
 \begin{document}
 \maketitle
 
-\section{Recent Experience}
+\section{Work Experience}
 
-\cventry{2024-2026}{Senior Python Software Engineer}{Globant}{Lima--Peru}{}
+\cventry{2024--2026}{Senior Python Software Engineer}{Globant}{Lima--Perú}{}
 {
 \url{https://globant.com}
 \newline{}
@@ -41,7 +52,7 @@
         \newline{}
         \url{https://www.autodesk.com}
         \begin{itemize}
-            \item Maintained and enhanced Master Data Management (MDM) services for Organization Accounts, Person Contacts, and Organization–Person Connections, ensuring accurate processing of source, victim, and survivor (golden) records.
+            \item Maintained and enhanced Master Data Management (MDM) services for Organization Accounts, Person Contacts, and Organization–Person Connections, delivering peak monthly throughput of 500M records and 99.99\% platform uptime while ensuring accurate processing of source, victim, and survivor (golden) records within a five-person team.
             \item Designed, implemented, and maintained AWS Lambda functions and AWS Glue ETL jobs supporting survivor/victim record consolidation workflows.
             \item Partnered with data engineering and data warehouse teams to investigate, validate, and resolve data quality and processing issues across MDM workflows.
             \item Managed infrastructure provisioning and updates for cloud resources using Terraform.
@@ -51,16 +62,16 @@
         \newline{}
         \url{https://www.autodesk.com}
         \begin{itemize}
-            \item Spearheaded the planning, development, and demonstration of a high-impact Proof of Concept (PoC) utilizing Splunk for comprehensive log analysis, highlighting cost-effective real-time data ingestion, correlation, and actionable insights to drive organizational decision-making and operational efficiency.
-            \item Provided pivotal support and leadership in transitioning from Kibana to Splunk Federated Search, meticulously reducing data ingestion overhead and achieving measurable cost savings while streamlining analytics workflows and enabling scalable, centralized log analysis capabilities.
-            \item Conceived, architected, and executed a robust PoC illustrating the process of performing schema migrations on Amazon RDS databases via Cloud OS v3, harnessing an ECS-based infrastructure stack (Python, Flask, SQLAlchemy, Alembic, Docker), deployed seamlessly across multiple regions, effectively showcasing solution resilience and maintainability under production-like conditions.
+            \item Spearheaded the planning, development, and demonstration of a high-impact Proof of Concept (PoC) utilizing Splunk for comprehensive log analysis, highlighting cost-effective real-time data ingestion, correlation, and actionable insights to drive organizational decision-making and operational efficiency, in collaboration with a seven-person engineering team.
+            \item Provided pivotal support and leadership in transitioning from Kibana to Splunk Federated Search, meticulously reducing data ingestion overhead and delivering nearly 100K USD in cumulative AWS and Splunk operational cost savings while streamlining analytics workflows and enabling scalable, centralized log analysis capabilities.
+            \item Conceived, architected, and executed a robust PoC illustrating the process of performing schema migrations on Amazon Relational Database Service (RDS) databases via Cloud OS v3, harnessing an ECS-based infrastructure stack (Python, Flask, SQLAlchemy, Alembic, Docker), deployed seamlessly across multiple regions, effectively showcasing solution resilience and maintainability under production-like conditions.
             \item Demonstrated technical proficiency by designing and implementing a PoC for orchestrating schema migrations on RDS databases through Cloud OS v3 in a Serverless infrastructure (Python, Flask, SQLAlchemy, Alembic), deploying across multiple regions to promote rapid scalability, minimal operational overhead, and improved maintainability of database migrations.
         \end{itemize}
-        \textbf{Tools:} Splunk, Kibana, Python, Flask, SQLAlchemy, Alembic, MySQL, Mock, Git, Docker, Docker, Serverless, ECS, Amazon RDS
+        \textbf{Tools:} Splunk, Kibana, Python, Flask, SQLAlchemy, Alembic, MySQL, Mock, Git, Docker, Serverless, ECS, Amazon RDS
 \end{itemize}
 }
 
-\cventry{2017--2023}{Senior Python Software Engineer}{Encora}{Lima--Peru}{}
+\cventry{2017--2023}{Senior Python Software Engineer}{Encora}{Lima--Perú}{}
 {
 \url{https://encora.com}
 \newline{}
@@ -71,7 +82,7 @@
         \begin{itemize}
             \item Spearheaded the creation of comprehensive technical specifications and diagrams to crystallize product requirements, facilitating seamless communication between developers and stakeholders.
             \item Implemented Test-Driven Development (TDD) diligently, maintaining code coverage above 90\% for unit, integration, and end-to-end tests, ensuring robust and reliable software deliveries.
-            \item Played a pivotal role in decomposing a monolithic service into a suite of focused microservices, taking utmost care in rearchitecting database schema for scalability and resilience.
+            \item Played a pivotal role in decomposing a monolithic service into a suite of focused microservices, taking utmost care in rearchitecting the database schema for scalability and resilience.
             \item Led the development of a critical feature for the automation of calendar events, enhancing process efficiency through meticulous forward-planning.
         \end{itemize}
         \textbf{Tools:} Python, asyncio, Flask, SQLAlchemy, PostgreSQL, Mock, Git, Docker, Microservices
@@ -79,16 +90,16 @@
         \newline{}
         \url{https://www.tribalplanet.com}
         \begin{itemize}
-            \item Orchestrated the architectural blueprint and championed backend development, maintaining cutting-edge application infrastructure.
+            \item Orchestrated the architectural blueprint and championed backend development, maintaining a cutting-edge application infrastructure that sustained a 50,000-user base with approximately 2,000 daily engagements at 90\% uptime, within an eleven-person team.
             \item Elevated test coverage with a TDD approach for a watertight, bug-resistant production environment.
-            \item Innovated a robust continuous deployment pipeline using CircleCI and AWS EKS to streamline software delivery. 
+            \item Innovated a robust continuous deployment pipeline using CircleCI and Amazon Elastic Kubernetes Service (AWS EKS) to streamline software delivery. 
             \item Augmented performance by offloading computationally intensive tasks to Celery jobs, optimizing asynchronous operations.
             \item Engineered an automated content moderation system using AWS Rekognition and Azure Cognitive Services that upheld content quality and compliance.
         \end{itemize}
         \textbf{Tools:} Python, asyncio, Flask, SQLAlchemy, MySQL, MongoDB, Mock, Git, Docker
     \item \textbf{Scotiabank's mobile banking}
         \begin{itemize}
-            \item Contributed to the development of the iOS app using Objective-C, ensuring adherence to industry best practices and a consistent user experience.
+            \item Contributed to the development of the iOS app within a 15-person team, using Objective-C and ensuring adherence to industry best practices and a consistent user experience.
             \item Upheld TDD principles to guarantee comprehensive unit test coverage, fostering reliability in app releases.
             \item Utilized the GitFlow branching model to maintain a stable and methodical software versioning rhythm.
         \end{itemize}
@@ -107,7 +118,7 @@
             \item Embraced a TDD-centric approach ensuring quality control through comprehensive testing, which led to a seamless deployment process.
             \item Crafted and fine-tuned a continuous deployment pipeline, transitioning fluidly from CircleCI to AWS EKS, maximizing deployment efficiency and reliability.
         \end{itemize}
-        \textbf{Tools:} Python, Django, PostgreSQL, JQuery, nose, Mock, Gunicorn, Supervisord, HTML5, CSS3, Git, Docker
+        \textbf{Tools:} Python, Django, PostgreSQL, jQuery, nose, Mock, Gunicorn, Supervisord, HTML5, CSS3, Git, Docker
 \end{itemize}
 }
 
@@ -128,22 +139,31 @@
             \item Designed and implemented an asynchronous email delivery system using Celery with RabbitMQ, dramatically improving the efficiency and responsiveness of communication features.
             \item Enhanced text search capabilities through the integration of Apache Solr, delivering a superior user experience through quick and accurate search results.
         \end{itemize}
-        \textbf{Tools:} Python, Django, Celery, RabbitMQ, PostgreSQL, Apache Solr, JQuery, nose, Mock, Gunicorn, Supervisord, Stripe, HTML5, CSS3, Git, CircleCI, Fabric
+        \textbf{Tools:} Python, Django, Celery, RabbitMQ, PostgreSQL, Apache Solr, jQuery, nose, Mock, Gunicorn, Supervisord, Stripe, HTML5, CSS3, Git, CircleCI, Fabric
 \end{itemize}
 }
 
 \subsection{}
 
+\section{Skills}
+\cvlistitem{Languages: Python, JavaScript, Objective-C, Swift, C\#, Java, Groovy, SQL, Bash}
+\cvlistitem{Python Frameworks: Django, Flask, Tornado, Zope, SQLAlchemy, asyncio, Celery}
+\cvlistitem{Cloud \& DevOps: AWS (Lambda, Glue, SQS, ECS, EKS, RDS, Rekognition), Docker, Terraform, Gunicorn, Supervisord, Fabric}
+\cvlistitem{Databases \& Data: PostgreSQL, MySQL, MongoDB, DynamoDB, Snowflake, Apache Airflow, Apache Solr, RabbitMQ}
+\cvlistitem{CI/CD \& Testing: CircleCI, Jenkins, Travis CI, Atlassian Bamboo, Git, GitFlow, TDD, Mock, nose, Selenium, OCUnit, OCHamcrest}
+\cvlistitem{Observability \& Other: Splunk, Kibana, Scrum, Extreme Programming (XP), Microservices, REST, HTML5, CSS3, jQuery}
+\cvlistitem{Spoken Languages: Spanish (native), English (fluent)}
+
 \section{Education}
 \cventry{1999--2002}
-    {Undergraduate degree}
+    {Undergraduate Degree in Information Sciences}
     {Instituto Superior Tecnológico de Ciencias de la Información}{Lima--Perú}
     {}{Ex-Instituto de Ciencias de la Información de la Universidad Nacional de Ingeniería}
 
 \subsection{}
 
 \cventry{1996--1998}
-    {Diploma}
+    {High School Diploma}
     {Colegio de la Inmaculada}{Lima--Perú}
     {}{}
 
