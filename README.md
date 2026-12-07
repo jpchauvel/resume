@@ -174,14 +174,60 @@ text land in `/tmp/ats-run/`.
 
 ### The `update-readme` skill
 
-A second project skill, **`update-readme`**, keeps `README.md` truthful:
-rebuild the PDFs, measure the actual built artifacts (page counts, sizes,
-staleness vs. sources via a helper script), reconcile the Documents table
-and all content claims (including validated ATS scores), and fold in
-session-relevant facts such as new skills or scripts. Invoke it with
-`@update-readme` or by asking to *refresh the README* after any document
-or tooling change. Everything it writes must be verifiable — no invented
-metrics or scores.
+A second project skill, **`update-readme`**, keeps `README.md` truthful
+whenever the LaTeX sources change, the PDFs are rebuilt, or new facts
+emerge from a working session (new skills, scripts, tool decisions).
+
+Skill layout:
+
+```text
+.opencode/skills/update-readme/
+├── SKILL.md                     # workflow: rebuild → measure → reconcile → report
+└── scripts/
+    └── pdf_info.py              # actual File | Pages | Size | Generated table
+                                  # + staleness check (non-zero exit on stale PDFs)
+```
+
+### Usage
+
+Invoke it with `@update-readme`, or just ask naturally after a document or
+tooling change:
+
+> *refresh the README* · *@update-readme* · *the ATS version changed, sync
+> the README*
+
+The agent will then:
+
+1. **Rebuild** — run `make` so every PDF matches its source.
+2. **Measure** — run `scripts/pdf_info.py`, which prints the actual state
+   of the built PDFs and flags any PDF older than its `.tex` source:
+
+   ```text
+   | File | Pages | Size | Generated |
+   |------|-------|------|-----------|
+   | `Jean-Pierre.Chauvel.Resume.ats.pdf` | 2 | 93 KB | 2026-12-07 |
+   ...
+   ```
+
+3. **Reconcile** — fix every drift between that reality and the README:
+   the Documents table (page counts, new or removed variants), prose
+   descriptions that no longer match the content, and score claims (only
+   ever updated with results confirmed on a re-run).
+4. **Fold in session facts** — new OpenCode skills, new scripts and their
+   usage, and repo-affecting decisions (date conventions, scorer ceilings).
+5. **Report** — show a summary of the README changes. Committing and
+   pushing happens only when you ask.
+
+Everything it writes must be verifiable in the repository or in verified
+results from the session — no invented metrics, scores, or facts. Like
+`ats-run`, its helper script installs its dependencies lazily through
+[uv](https://docs.astral.sh/uv/); no manual setup is required.
+
+You can also run the measurement directly:
+
+```bash
+python3 .opencode/skills/update-readme/scripts/pdf_info.py
+```
 
 License
 -------
