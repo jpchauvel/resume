@@ -1,5 +1,17 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = [
+#     "pypdf>=4.0",
+# ]
+# ///
 """Score resume PDFs against the two ATS scoring APIs used in this repo.
+
+Dependencies are managed with **uv** and installed lazily and transparently:
+if `pypdf` is not importable, the script re-executes itself through
+`uv run` (which provisions an isolated local environment from the PEP 723
+metadata block above). If `uv` itself is missing, it is bootstrapped first
+via the official installer. No manual `pip install` step is ever needed.
 
 Scorer A (text-based, LLM):  POST JSON {"mode": "full-score", "resumeText": ...}
                              -> https://ats-screener.vercel.app/api/analyze
@@ -9,25 +21,53 @@ Scorer B (PDF multipart):    POST file=<pdf>
 Usage (run from the repository root):
     python3 .opencode/skills/ats-run/scripts/score.py                     # all PDFs
     python3 .opencode/skills/ats-run/scripts/score.py path/to/one.pdf     # specific PDFs
+    # equivalently: uv run .opencode/skills/ats-run/scripts/score.py
 
 Output: a formatted score table per resume version, followed by every
 finding/suggestion the APIs returned, grouped by resume. Raw JSON responses
 are saved under /tmp/ats-run/ for follow-up inspection.
-
-Requires: python3 with pypdf (pip3 install pypdf). No other dependencies.
 """
 
 import json
 import os
+import shutil
+import subprocess
 import sys
 import time
 import urllib.request
 import uuid
 
-try:
-    from pypdf import PdfReader
-except ImportError:
-    sys.exit("pypdf is required: pip3 install pypdf")
+# --- lazy dependency bootstrap (uv) ---------------------------------------
+
+
+def _bootstrap_dependencies():
+    """Re-exec under `uv run` (installing uv first if needed) when pypdf is absent."""
+    try:
+        import pypdf  # noqa: F401
+        return
+    except ImportError:
+        pass
+
+    uv = shutil.which("uv")
+    if not uv:
+        print("ats-run: uv not found — bootstrapping uv (one-time, user-local)...",
+              file=sys.stderr)
+        installer = "https://astral.sh/uv/install.sh"
+        subprocess.run(f"curl -LsSf {installer} | sh", shell=True, check=True)
+        uv = os.path.expanduser("~/.local/bin/uv")
+        if not os.path.exists(uv):
+            uv = shutil.which("uv")
+        if not uv:
+            sys.exit("ats-run: could not bootstrap uv; install it and re-run.")
+
+    print("ats-run: installing dependencies with uv (one-time, local)...",
+          file=sys.stderr)
+    os.execvp(uv, [uv, "run", "--quiet", __file__, *sys.argv[1:]])
+
+
+_bootstrap_dependencies()
+
+from pypdf import PdfReader  # noqa: E402
 
 SCORER_A_URL = "https://ats-screener.vercel.app/api/analyze"
 SCORER_B_URL = "https://resume-ats-mu.vercel.app/api/analyze"

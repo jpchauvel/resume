@@ -41,6 +41,11 @@ python3 .opencode/skills/ats-run/scripts/score.py          # all PDFs
 python3 .opencode/skills/ats-run/scripts/score.py path.pdf # or a subset
 ```
 
+Dependencies are managed by **uv** and provisioned lazily: on first run
+the script detects that `pypdf` is missing and re-executes itself under
+`uv run` (bootstrapping uv itself if absent), so no manual installs are
+ever required — just let it run.
+
 The script prints the formatted score table plus every finding, and saves
 raw JSON + extracted text under `/tmp/ats-run/`. API details, payload
 shapes, and parser quirks: `references/scorer-apis.md`.

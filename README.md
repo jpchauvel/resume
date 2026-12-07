@@ -165,8 +165,23 @@ python3 .opencode/skills/ats-run/scripts/score.py            # all PDFs
 python3 .opencode/skills/ats-run/scripts/score.py Jean-Pierre.Chauvel.Resume.ats.pdf
 ```
 
-Raw JSON responses and extracted text land in `/tmp/ats-run/`. The script
-needs `pypdf` (`pip3 install pypdf`); everything else is stdlib.
+Dependencies are handled transparently with [uv](https://docs.astral.sh/uv/):
+the scripts carry PEP 723 inline metadata, and on first run they detect a
+missing dependency, bootstrap `uv` itself if it's not installed, and
+re-execute under `uv run`, which provisions an isolated local environment.
+No manual `pip install` is ever needed. Raw JSON responses and extracted
+text land in `/tmp/ats-run/`.
+
+### The `update-readme` skill
+
+A second project skill, **`update-readme`**, keeps `README.md` truthful:
+rebuild the PDFs, measure the actual built artifacts (page counts, sizes,
+staleness vs. sources via a helper script), reconcile the Documents table
+and all content claims (including validated ATS scores), and fold in
+session-relevant facts such as new skills or scripts. Invoke it with
+`@update-readme` or by asking to *refresh the README* after any document
+or tooling change. Everything it writes must be verifiable — no invented
+metrics or scores.
 
 License
 -------
