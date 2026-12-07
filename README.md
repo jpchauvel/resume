@@ -262,65 +262,76 @@ python3 .opencode/skills/update-readme/scripts/pdf_info.py
 
 ### The `find-jobs-and-apply` skill
 
-A third project skill, **`find-jobs-and-apply`**, searches job boards for
-**remote Senior Python Software Engineer** openings, keeps a persistent
-record of everything found, and runs assisted applications with the
-résumé version you choose (short/full/ATS/ES).
+A third project skill, **`find-jobs-and-apply`**, finds job openings
+matching your target profile, keeps a persistent record of every posting
+discovered, and prepares (and, with explicit per-application approval,
+submits) tailored applications with the résumé version you choose
+(short/full/ATS/ES).
 
 Skill layout:
 
 ```text
 .opencode/skills/find-jobs-and-apply/
-├── SKILL.md                       # wizard-driven workflow + safety rules
+├── SKILL.md                       # workflow: wizard → discovery → form plans → gated submits
+├── agents/
+│   └── openai.yaml                # agent interface metadata
 ├── scripts/
-│   ├── job_search.py              # public-API board search → SQLite (boards/jobs)
-│   └── apply_browser.py           # real-browser apply flow + auth handoff
+│   ├── harvest.py                 # discovery: curl_cffi → data/db.json
+│   └── form_pilot.py              # executes an AI-authored form plan; submit is opt-in
 ├── references/
-│   ├── job-boards.md              # living board registry: APIs, auth, quirks
-│   └── profile.example.json       # template for application answers (real data only)
-└── data/                          # gitignored: jobs.db, browser sessions, screenshots
+│   └── stack.md                   # verified commands and quirks (curl_cffi, Lightpanda, …)
+├── assets/
+│   ├── db.example.json            # starter record for data/db.json
+│   ├── profile.example.json       # template for profile + screening answers (real data only)
+│   └── settings.example.json      # optional settings (captcha solving pinned to false)
+└── data/                          # gitignored: db.json, plans/, profile.json, settings.json
 ```
 
 Key properties:
 
-- **Persistent board database** (`data/jobs.db`, SQLite) — every board
-  tried so far, its access mode (public JSON API vs browser-auth), and
-  every job/application ever seen. New boards are added with
-  `job_search.py --add-board "Name|adapter|url"`, so any future job
-  board can be integrated through a small adapter when a public API
-  exists, or through the browser flow when it doesn't.
-- **Verified board support** (live-tested): RemoteOK, Remotive, and
-  Arbeitsnow via public JSON APIs; Greenhouse and Lever company boards
-  via their public board APIs; **LinkedIn** and **GetOnBoard** through
-  the browser flow (both have no public API — LinkedIn's guest endpoint
-  returns 429).
-- **Browser auth handoff** — for auth-walled boards the skill opens a
-  visible browser at the login page and pauses until you log in
-  manually; the session persists locally (gitignored) for later runs.
-- **Human-in-the-loop by design** — a preflight wizard asks which
-  résumé versions, boards, volume cap (default 10, hard cap 25), and
-  submit policy; no application is ever submitted without you seeing
-  the job list and approving it. In the default *prepare-only* mode the
-  script fills the form, uploads the PDF, screenshots it, and stops
-  before the final click.
-- **Nothing fabricated** — screening questions are answered only from
-  `data/profile.json` (which you fill with real answers); anything not
-  covered is left blank and reported back to you.
+- **Persistent posting database** (`data/db.json`) — every posting
+  found, with its canonical URL, source, title, employer, location,
+  date found, requirements, evidence, fit rationale, and status
+  (`discovered` → `reviewed` → `drafted` → `ready_for_user_review` →
+  `submitted_by_user`/`closed`). Deduplicated by canonical URL.
+- **Discovery lanes, fastest first**: `curl_cffi` (Chrome TLS/JA3
+  impersonation — plain `requests` fingerprints get blocked) for JSON
+  APIs such as the HN Algolia API and ATS job APIs (`greenhouse:org`,
+  `ashby:org`, …); Lightpanda over CDP for JS-rendered pages;
+  **LinkedIn** is AI-steered through the Playwright MCP with your own
+  session rather than harvested by script.
+- **Plan-driven form filling** — the agent reads the real application
+  form, authors a JSON plan (`data/plans/<id>.json`), and
+  `form_pilot.py` executes it through Lightpanda or Chromium. Values
+  starting with `$` are profile references (`$email`, `$resume:ats`,
+  `$screen:<key>`); unknown values are skipped and reported, never
+  invented. Submission requires an explicit `--submit` flag.
+- **Human-in-the-loop by design** — every application stops at a review
+  gate: you see the employer, role, canonical URL, and completed
+  answers before approving that one submission. Batches are never
+  submitted. CAPTCHAs and bot checks stop the automation; you complete
+  them yourself, and `third_party_captcha_solving` stays `false`.
+- **Nothing fabricated** — answers come only from `data/profile.json`
+  (copied from `assets/profile.example.json` and filled with real
+  data); anything not covered is left blank and reported back.
 
 Usage:
 
 ```bash
-# search all active public boards (results persist in the DB)
-python3 .opencode/skills/find-jobs-and-apply/scripts/job_search.py
+# discover postings (results persist in data/db.json)
+uv run .opencode/skills/find-jobs-and-apply/scripts/harvest.py \
+    --target "senior python backend engineer, LLM, RAG, AI" \
+    greenhouse:anthropic ashby:cerebras
 
-# one-time auth handoff for an auth-walled board
-python3 .opencode/skills/find-jobs-and-apply/scripts/apply_browser.py --board linkedin --login
+# execute a reviewed form plan (add --submit only after your approval)
+uv run .opencode/skills/find-jobs-and-apply/scripts/form_pilot.py \
+    --plan data/plans/x.json --resume ats
 ```
 
 Or just ask naturally:
 
-> *find remote senior python jobs* · *@find-jobs-and-apply apply to the
-> top 5 LinkedIn matches* · *add GetOnBoard as a board and search it*
+> *find remote senior python jobs* · *@find-jobs-and-apply prepare a
+> draft for this posting* · *fill out the Greenhouse form for role X*
 
 License
 -------

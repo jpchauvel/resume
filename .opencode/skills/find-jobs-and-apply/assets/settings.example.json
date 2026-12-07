@@ -1,0 +1,4 @@
+{
+  "discovery_concurrency": 2,
+  "third_party_captcha_solving": false
+}

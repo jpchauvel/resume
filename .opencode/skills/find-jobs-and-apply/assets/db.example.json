@@ -1,0 +1,20 @@
+{
+  "jobs": [
+    {
+      "canonical_url": "https://example.com/careers/role",
+      "source_url": "https://example.com/careers/role",
+      "source": "employer_careers",
+      "title": "Example role",
+      "employer": "Example employer",
+      "location": "",
+      "date_found": "YYYY-MM-DD",
+      "requirements": [],
+      "evidence": [],
+      "fit_rationale": "",
+      "application_url": "",
+      "status": "discovered",
+      "draft": null,
+      "notes": []
+    }
+  ]
+}
