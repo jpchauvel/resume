@@ -106,6 +106,18 @@ Then build everything with `make` as shown above.
 License
 -------
 
+This project is licensed under the **GNU General Public License v3.0**
+(GPL-3.0) — see the [LICENSE](LICENSE) file for the full license text.
+
 Résumé content Copyright © 2016-2026 Jean-Pierre Chauvel
-&lt;jean.pierre@chauvel.org&gt;. The moderncv class is distributed under the
+&lt;jean.pierre@chauvel.org&gt;.
+
+In short: you are free to copy, redistribute, and adapt this material,
+provided you credit the original author, license your derivative works
+under GPL-3.0 as well, and make the corresponding sources (the LaTeX
+files) available. This repository's Makefile and documentation are also
+released under GPL-3.0.
+
+Note that the [moderncv](https://github.com/moderncv/moderncv) LaTeX
+class this project builds upon is distributed separately under the
 LPPL license.
