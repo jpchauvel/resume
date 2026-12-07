@@ -311,6 +311,11 @@ Key properties:
   answers before approving that one submission. Batches are never
   submitted. CAPTCHAs and bot checks stop the automation; you complete
   them yourself, and `third_party_captcha_solving` stays `false`.
+- **Provider-neutral** — the skill is a plain Agent Skill: it relies on
+  whatever file-access and browser/network tools the harness exposes,
+  not on any specific model or API. Optional tools it can use
+  (Lightpanda, Playwright, Playwright MCP) are not installed by it; when
+  a capability is missing it says so instead of assuming a tool exists.
 - **Nothing fabricated** — answers come only from `data/profile.json`
   (copied from `assets/profile.example.json` and filled with real
   data); anything not covered is left blank and reported back.

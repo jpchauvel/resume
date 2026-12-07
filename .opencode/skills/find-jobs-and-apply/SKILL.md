@@ -9,6 +9,8 @@ metadata:
 
 Help the user find relevant job postings and prepare accurate, tailored application drafts. Begin with a short wizard: target profile or role, preferred locations and remote preference, seniority, employment type, work authorization constraints, sources, and search volume/concurrency. Ask only for details needed to search. Let the user skip any answer.
 
+This is a provider-neutral Agent Skill: it relies on the harness exposing file access and whichever browser/network tools are available, not on an OpenAI model or API. OpenCode discovers this folder when it is copied to `<project>/.opencode/skills/find-jobs-and-apply/` or `~/.config/opencode/skills/find-jobs-and-apply/`. The skill instructions do not install Lightpanda, Playwright, or Playwright MCP; use configured tools when present, and explain what capability is missing rather than assuming a provider-specific tool exists.
+
 Before collecting personal details, explain that the user can copy `assets/profile.example.json` to `data/profile.json` and replace its placeholders. The example includes optional screening-answer prompts; the user may remove or skip any of them. Collect only job-relevant information the user chooses to provide. Wait for the user's explicit cue that the profile is ready before searching or filling forms. Never invent credentials, dates, accomplishments, eligibility, or answers. Ask the user when a response is unknown or ambiguous.
 
 ## Discovery
