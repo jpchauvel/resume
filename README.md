@@ -269,6 +269,32 @@ Properties:
   alignment paragraph rather than discrete findings, so the agent
   supplements it with its own JD-vs-PDF gap analysis.
 
+### The `ats-run-main` skill
+
+A fifth project skill, **`ats-run-main`**, federates `ats-run` and
+`ats-run-local` into a **single loop**: one preflight wizard (scope,
+per-engine-family target scores with honest ceilings, the job description
+for the local model, one shared fix policy), one scoring pass that runs
+both `score.py` and `score_local.py`, one merged findings table with
+deduplicated findings (each finding cites every engine that flagged it,
+hallucinations verified against the actual PDF, and the local model's
+generic alignment paragraph supplemented by a JD-vs-PDF gap analysis), and
+one fix loop that re-runs **both** scorers after each accepted round. It
+replaces running the two skills' wizards back-to-back.
+
+Skill layout:
+
+```text
+.opencode/skills/ats-run-main/
+└── SKILL.md            # federation workflow: shared preflight → both scorers →
+                        #   merged findings → single fix loop (no scripts of its own)
+```
+
+Usage — just ask naturally, or invoke it directly:
+
+> *run all ATS scorers together* · *give me a combined score report* ·
+> *@ats-run-main improve scores against every engine at once*
+
 Beyond the scripted engines, the five most popular free English ATS
 checkers — [Jobscan](https://www.jobscan.co), [Resume
 Worded](https://resumeworded.com), [Enhancv](https://enhancv.com),
@@ -276,20 +302,6 @@ Worded](https://resumeworded.com), [Enhancv](https://enhancv.com),
 documented in the skill's references as complementary *manual* checks:
 they are account-walled web apps with no public API, so they cannot be
 scripted.
-
-You can also run the scorer directly without the agent:
-
-```bash
-python3 .opencode/skills/ats-run/scripts/score.py            # all PDFs
-python3 .opencode/skills/ats-run/scripts/score.py Jean-Pierre.Chauvel.Resume.ats.pdf
-```
-
-Dependencies are handled transparently with [uv](https://docs.astral.sh/uv/):
-the scripts carry PEP 723 inline metadata, and on first run they detect a
-missing dependency, bootstrap `uv` itself if it's not installed, and
-re-execute under `uv run`, which provisions an isolated local environment.
-No manual `pip install` is ever needed. Raw JSON responses and extracted
-text land in `/tmp/ats-run/`.
 
 ### The `update-readme` skill
 

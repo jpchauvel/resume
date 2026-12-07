@@ -59,9 +59,12 @@ drift; see the `update-readme` skill.)
 
 ## Skills & docs
 
-- Four project skills: `ats-run` (HTTP/deterministic scoring, wizard-driven),
-  `ats-run-local` (offline Mistral LoRA scoring on `mps`), `update-readme`
-  (reconcile README's Documents table/page counts with rebuilt PDFs), and
+- Five project skills: `ats-run` (HTTP/deterministic scoring, wizard-driven),
+  `ats-run-local` (offline Mistral LoRA scoring on `mps`), `ats-run-main`
+  (federates `ats-run` + `ats-run-local` into one preflight/scoring/fix
+  loop — use it when scoring with every engine at once, instead of running
+  the two skills' wizards back-to-back), `update-readme` (reconcile
+  README's Documents table/page counts with rebuilt PDFs), and
   `find-jobs-and-apply` (job discovery + gated applications). Use them
   rather than reimplementing.
 - Both `ats-run` and `ats-run-local` drive fixes through an **iterative
