@@ -73,6 +73,11 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
 
 SENIOR_RE = re.compile(r"\b(senior|sr\.?|staff|lead|principal)\b", re.I)
 PYTHON_RE = re.compile(r"\bpython\b", re.I)
+BACKEND_RE = re.compile(
+    r"\b(backend|back-end|server|platform|infrastructure|data)\b", re.I)
+AI_RE = re.compile(
+    r"\b(LLM|LLMs|RAG|AI|A\.I\.|machine learning|ML|GenAI|generative|"
+    r"NLP|deep learning|transformers?|GPT|embedding)\b", re.I)
 REMOTE_RE = re.compile(
     r"\b(remote|anywhere|worldwide|global|distribu|home ?office|100% remoto)\b", re.I
 )
@@ -222,27 +227,110 @@ def search_lever(keywords, base_url=None):
     } for j in r.json()]
 
 
+def search_ashby(keywords, base_url=None):
+    m = re.search(r"ashbyhq\.com/([A-Za-z0-9_-]+)/?$", base_url or "")
+    if not m:
+        raise ValueError(f"ashby board needs a company URL: {base_url}")
+    slug = m.group(1)
+    r = requests.get(
+        f"https://api.ashbyhq.com/posting-api/job-board/{slug}",
+        headers=HEADERS, timeout=TIMEOUT)
+    r.raise_for_status()
+    return [{
+        "title": j.get("title") or "", "company": slug,
+        "location": j.get("location") or "",
+        "url": j.get("jobUrl") or j.get("applyUrl") or "",
+        "remote": int(bool(j.get("isRemote"))
+                      or j.get("workplaceType") in ("Remote", "remote")),
+        "snippet": (j.get("descriptionPlain") or "")[:400],
+        "fulltext": j.get("descriptionPlain") or "",
+    } for j in r.json().get("jobs", []) if j.get("isListed", True)]
+
+
+def search_workable(keywords, base_url=None):
+    m = re.search(r"workable\.com/([A-Za-z0-9_-]+)/?$", base_url or "")
+    if not m:
+        raise ValueError(f"workable board needs a company URL: {base_url}")
+    slug = m.group(1)
+    r = requests.get(
+        f"https://apply.workable.com/api/v1/widget/accounts/{slug}?details=true",
+        headers=HEADERS, timeout=TIMEOUT)
+    r.raise_for_status()
+    return [{
+        "title": j.get("title") or "", "company": slug,
+        "location": " ".join(x for x in (j.get("city"), j.get("state"),
+                                         j.get("country")) if x),
+        "url": f"https://apply.workable.com/{slug}/j/{j.get('shortcode')}/",
+        "remote": int(bool(j.get("telecommuting"))),
+        "snippet": _strip_html(j.get("description", ""))[:400],
+        "fulltext": _strip_html(j.get("description", "")),
+    } for j in r.json().get("jobs", [])]
+
+
+def search_recruitee(keywords, base_url=None):
+    m = re.search(r"([A-Za-z0-9_-]+)\.recruitee\.com", base_url or "")
+    if not m:
+        raise ValueError(f"recruitee board needs a company URL: {base_url}")
+    slug = m.group(1)
+    r = requests.get(f"https://{slug}.recruitee.com/api/offers/",
+                     headers=HEADERS, timeout=TIMEOUT)
+    r.raise_for_status()
+    return [{
+        "title": j.get("title") or "", "company": slug,
+        "location": j.get("location") or j.get("city") or "",
+        "url": j.get("careers_url") or "",
+        "remote": int(bool(j.get("remote"))),
+        "snippet": _strip_html(j.get("description", ""))[:400],
+        "fulltext": _strip_html((j.get("description") or "") + " "
+                                + (j.get("requirements") or "")),
+    } for j in r.json().get("offers", [])]
+
+
+def search_smartrecruiters(keywords, base_url=None):
+    m = re.search(r"/companies/([A-Za-z0-9_-]+)", base_url or "")
+    if not m:
+        raise ValueError(f"smartrecruiters board needs a company URL: {base_url}")
+    slug = m.group(1)
+    r = requests.get(
+        f"https://api.smartrecruiters.com/v1/companies/{slug}/postings"
+        "?limit=100", headers=HEADERS, timeout=TIMEOUT)
+    r.raise_for_status()
+    return [{
+        "title": j.get("name") or "", "company": slug,
+        "location": (j.get("location") or {}).get("city", ""),
+        "url": f"https://jobs.smartrecruiters.com/{slug}/{j.get('id')}",
+        "remote": int(bool((j.get("location") or {}).get("remote"))),
+        "snippet": "", "fulltext": j.get("name", ""),
+    } for j in r.json().get("content", [])]
+
+
 ADAPTERS = {
     "remoteok": search_remoteok,
     "remotive": search_remotive,
     "arbeitnow": search_arbeitnow,
     "greenhouse": search_greenhouse,
     "lever": search_lever,
+    "ashby": search_ashby,
+    "workable": search_workable,
+    "recruitee": search_recruitee,
+    "smartrecruiters": search_smartrecruiters,
 }
 
 
 def match_score(job):
-    """0-100 heuristic: remote (40) + seniority (30) + python (30).
-    Returns 0 when a required criterion is missing (remote, senior,
-    python) so the job is filtered out entirely. Python is matched
-    against the full description (`fulltext`), not just the snippet."""
+    """0-100 heuristic for the target profile: remote Senior Python Backend
+    Engineer with LLM/RAG/AI exposure. Each criterion is 25 points; a job
+    missing ANY criterion scores 0 and is filtered out. Python and AI are
+    matched against the full description (`fulltext`), not just the title."""
     text = " ".join([job["title"], job.get("fulltext") or job.get("snippet") or ""])
     remote = bool(job.get("remote") or REMOTE_RE.search(job.get("location") or ""))
     senior = bool(SENIOR_RE.search(job["title"]))
     python = bool(PYTHON_RE.search(text))
-    if not (remote and senior and python):
+    backend = bool(BACKEND_RE.search(job["title"]))
+    ai = bool(AI_RE.search(text))
+    if not (remote and senior and python and backend and ai):
         return 0
-    return 40 + 30 * senior + 30 * python
+    return 100
 
 
 def main():

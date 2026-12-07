@@ -6,6 +6,46 @@ quirks. Update after each run (throttling, dead boards, new adapters).
 
 Verified 2026-12-06 with live probes from this machine.
 
+## Target profile
+
+Remote **Senior Python Backend Engineer with LLM/RAG/AI**. Filter: remote
+AND senior/staff/lead/principal AND python AND backend AND AI-keyword —
+all required.
+
+## Discovery — open ATS job APIs (verified live)
+
+| ATS | Endpoint | Verified boards (open jobs) |
+|---|---|---|
+| Ashby | `api.ashbyhq.com/posting-api/job-board/{slug}` | perplexity (143), cerebras (111), cohere (112), fireworks (104), elevenlabs (95), modal (54) |
+| Greenhouse | `boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true` | databricks (846), anthropic (666), togetherai (82) |
+| Workable | `apply.workable.com/api/v1/widget/accounts/{slug}?details=true` | huggingface (9) |
+| Lever | `api.lever.co/v0/postings/{slug}?mode=json` | — |
+| Recruitee | `{slug}.recruitee.com/api/offers/` (trailing slash!) | — |
+| SmartRecruiters | `api.smartrecruiters.com/v1/companies/{slug}/postings` | BoschGroup (pages, 100/req) |
+
+Misses probed (404): openai-Ashby (200 but 0 listed), anthropic-Ashby,
+mistralai (Ashby/Lever), groq, xai, deepseek, together-Ashby,
+modallabs, fireworks-Greenhouse, cohere-Greenhouse. OpenAI uses Workday.
+
+## Apply-via-API ceiling — the honest finding (verified live)
+
+**No major ATS allows unauthenticated programmatic application
+submission.** Probed 2026-12-06:
+
+- Greenhouse `POST boards-api.greenhouse.io/v1/boards/{t}/jobs/{id}` —
+  official docs require Basic Auth with an org-level Job Board API key;
+  the modern board renderer also mints a reCAPTCHA token in-browser.
+- Ashby `applicationForm.submit` — requires `candidatesWrite` permission
+  (org API key). The public form is browser-only.
+- SmartRecruiters Apply API `POST /postings/{uuid}/candidates` — live
+  probe: **401 "Authentication data missing"** without a partner token.
+- Lever — postings API needs a company key; hosted form is client-side.
+
+→ Submission stays with `apply_browser.py` (visible browser, frame-aware
+form filling, proven end-to-end with real submissions on Greenhouse-
+and Ashby-backed boards). If an org ever grants an API key, add an
+`apply_api.py` adapter — the DB schema already records the channel.
+
 ## Public JSON APIs — searched directly by `scripts/job_search.py`
 
 | Board | Endpoint | Notes / quirks |

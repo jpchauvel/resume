@@ -5,19 +5,26 @@ description: Search job boards for remote senior Python positions, keep a persis
 
 # Find Jobs and Apply
 
-Search job boards for **remote Senior Python Software Engineer** openings,
-track everything in a persistent SQLite database, and apply with the
-repository's résumé versions. Two hard rules above everything else:
+Search job boards for **remote Senior Python Backend Engineer** openings
+with **LLM/RAG/AI exposure**, keep everything in a persistent SQLite
+database, and apply with the repository's résumé versions. Standing
+owner mandates (2026-12-06):
 
-1. **Never fabricate** any answer in an application (years of experience,
-   salary, screening questions, certifications). Real data only — from the
-   owner's `profile.json` or by asking the owner.
-2. **Bot-hostile boards carry real risk.** Automating LinkedIn (and similar)
-   violates their ToS and can get the account restricted or banned. The
-   skill is built for low volume, human-in-the-loop review, and honest
-   answers — the owner accepted the ToS risk when asking for this. Never
-   disable the rate caps, and never auto-submit without the owner's
-   explicit batch approval.
+1. **Every turn: deepsearch for new boards with APIs** — use the best
+   web indexer available, probe candidate boards live, and extend the
+   `boards` table with findings before searching.
+2. **API-first**: search every board that has a public JSON API directly.
+   Application submission stays with the browser engine — see the honest
+   ceiling in `references/job-boards.md` (verified live: Greenhouse,
+   Ashby and SmartRecruiters all require org-level API keys or
+   browser-minted tokens for *applying*; no major ATS has an open apply
+   API).
+3. **Volume: at least 25 applications per turn** (hard cap 25 = the
+   ceiling; never exceed).
+4. **Never fabricate** any answer in an application. Real data only —
+   from the owner's `data/profile.json` or by asking the owner.
+5. Bot-hostile boards (LinkedIn) carry real risk: low volume, visible
+   browser, owner logged in. Never disable the rate caps.
 
 ## Layout
 
@@ -46,9 +53,44 @@ repository's résumé versions. Two hard rules above everything else:
 - `applications` — one row per apply attempt: job, résumé version used,
   status (`prepared` / `submitted` / `failed` / `skipped`), timestamp, note.
 
+## Verified ATS job APIs (discovery — all open, no auth)
+
+| ATS | Endpoint | Boards verified live |
+|---|---|---|
+| Ashby | `api.ashbyhq.com/posting-api/job-board/{slug}` | perplexity (143), cerebras (111), elevenlabs (95), cohere (112), fireworks (104), modal (54) |
+| Greenhouse | `boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true` | anthropic (666), databricks (846), togetherai (82) |
+| Workable | `apply.workable.com/api/v1/widget/accounts/{slug}?details=true` | huggingface (9) |
+| Recruitee | `{slug}.recruitee.com/api/offers/` | — |
+| SmartRecruiters | `api.smartrecruiters.com/v1/companies/{slug}/postings` | — |
+| Lever | `api.lever.co/v0/postings/{slug}?mode=json` | — |
+| RemoteOK / Remotive / Arbeitnow | public aggregators | active |
+
+**Apply-via-API ceiling (verified live 2026-12-06):** submitting
+applications programmatically is *not* possible without company-issued
+keys — Greenhouse `POST .../jobs/{id}` needs a Job Board API key
+(Basic Auth) plus a browser-minted reCAPTCHA token; Ashby
+`applicationForm.submit` needs `candidatesWrite`; SmartRecruiters Apply
+API returns 401 "Authentication data missing" without a partner token.
+→ Submission goes through `apply_browser.py` (visible browser, real
+form flow, proven end-to-end with real submissions).
+
+## Target profile (owner-set)
+
+**Senior Python Backend Engineer with LLM/RAG/AI knowledge.** Filter =
+remote AND senior/staff/lead/principal AND python AND backend AND
+AI-keywords (LLM|RAG|GenAI|machine learning|NLP|transformers|GPT|embedding)
+— each 25 points, all required (score 100 or rejected).
+
 ## Workflow
 
-### 1. Preflight wizard (always)
+### 1. Per-turn deepsearch (owner mandate)
+
+Before searching, use the best web indexer available to find candidate
+boards (AI companies' careers pages especially), probe their ATS API
+live (curl the endpoint pattern above), and register hits with
+`--add-board`. Log misses in `references/job-boards.md` too.
+
+### 2. Preflight wizard
 
 Ask in one batch (`question` tool):
 
@@ -56,7 +98,11 @@ Ask in one batch (`question` tool):
    (EN boards get EN versions, Spanish/LatAm boards may want ES versions).
 2. **Boards** — which to search this run (show `data/jobs.db` board table
    plus `references/job-boards.md`).
-3. **Volume cap** — max applications this run (default **10**; hard cap 25).
+3. **Volume cap** — applications this run (owner mandate: **at least 25**;
+   hard cap 25).
+4. **Submit policy** — the owner's standing mandate is script-submits for
+   API-discovered ATS boards; browser boards (LinkedIn) stay
+   prepare-only unless the owner approves the exact list.
 4. **Submit policy** — "prepare only" (everything up to the final click,
    owner reviews each) vs. "submit approved batch" (requires the owner to
    explicitly approve the exact job list in a follow-up wizard).
@@ -83,34 +129,44 @@ skipped by search and handled by the apply script instead.
 
 Render the found jobs as a table (title | company | board | score | URL)
 and **always** run a follow-up wizard with the job list for the owner to
-select which ones to apply to. Never apply to a job the owner has not
-seen and selected.
+select which ones to apply to — unless the owner's standing mandate for
+this run type (API-discovered ATS boards, script-submits) is in force,
+in which case show the list and proceed.
 
-### 4. Apply (auth handoff when required)
+### 4. Apply — recon → AI steering → execute (the twist)
+
+The application flow is a **three-phase hand-off** — the script never
+guesses at a form's structure; the AI agent reads the actual DOM:
 
 ```bash
-# One-time per auth-walled board: browser auth handoff
-python3 .opencode/skills/find-jobs-and-apply/scripts/apply_browser.py \
-    --board linkedin --login           # opens a real browser window; owner logs in;
-                                       # script waits for the session cookie, then saves profile
+# Phase A — RECON (read-only): open each job, follow the apply flow,
+# dump every visible control (page + iframes) to data/recon/<slug>.json
+python3 .../apply_browser.py --board public --recon --jobs-from-db --cap 25 --resume ats
 
-# Then apply to approved jobs
-python3 .../apply_browser.py --board linkedin --jobs-from-db --cap 10
+# Phase B — AI STEERING (agent, not script): read data/recon/*.json —
+# the real field ids, labels, radio groups, select options, required
+# markers — and author a fill plan per job in data/plans/<slug>.json:
+#
+#   {"url": "...", "actions": [
+#     {"action": "fill",   "frame": 0, "selector": "#email",  "value": "<from profile>"},
+#     {"action": "click",  "frame": 1, "selector": "label[for='q1_yes']"},
+#     {"action": "upload", "frame": 0, "selector": "input[type=file]", "file": "Jean-Pierre.Chauvel.Resume.ats.pdf"},
+#     {"action": "submit", "frame": 0, "selector": "button[type=submit]"}]}
+#
+# Values come ONLY from data/profile.json. Unknown/ambiguous fields
+# get "SKIP" — reported back to the owner, never invented.
+
+# Phase C — EXECUTE: run the plan, screenshot, optionally submit
+python3 .../apply_browser.py --board public --plan data/plans/<slug>.json --resume ats [--submit]
 ```
 
-- First run for an auth-walled board **pauses exactly as the owner asked**:
-  the script opens a visible browser at the board's login URL and waits
-  (default 5 min) for the session cookie; the owner logs in once, the
-  profile persists in `data/browser/<board>/` (gitignored), and later runs
-  reuse it. Report the login URL to the owner and wait.
-- For each job the script: opens the posting, detects the apply flow
-  (Easy Apply modal, Greenhouse/Lever form), fills fields from
-  `profile.json`, uploads the chosen résumé PDF, **screenshots the filled
-  form**, and:
-  - *prepare-only mode*: leaves the final submit to the owner, records
-    `status=prepared`, prints the URL.
-  - *submit-approved mode*: clicks submit, records `status=submitted`
-    (or `failed` with the reason), then moves on.
+- Auth-walled boards (LinkedIn): one-time `--login` handoff first — the
+  script opens a visible browser and waits (default 5 min) for the
+  owner's manual login; the profile persists in `data/browser/<board>/`.
+- The legacy auto-filler (`--url` / `--jobs-from-db` without `--plan`)
+  still exists as a fallback, but the plan path is preferred: it is
+  auditable (the plan is a reviewed artifact) and steered by real DOM
+  evidence instead of heuristics.
 - Screening questions with no truthful answer in `profile.json` are left
   blank and reported — never guessed, never invented.
 - Every run is rate-limited (cap from the wizard) and sleeps between
