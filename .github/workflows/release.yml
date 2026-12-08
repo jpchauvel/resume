@@ -52,6 +52,18 @@ jobs:
           done
           ls -lh *.pdf
 
+      - name: Upload PDFs for the publish jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: resume-pdfs
+          retention-days: 3
+          path: |
+            Jean-Pierre.Chauvel.Resume.pdf
+            Jean-Pierre.Chauvel.Resume.full.pdf
+            Jean-Pierre.Chauvel.Resume.ats.pdf
+            Jean-Pierre.Chauvel.CV.español.pdf
+            Jean-Pierre.Chauvel.CV.español.full.pdf
+
       - name: Create release with PDFs
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
@@ -92,6 +104,11 @@ jobs:
       GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
       GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
     steps:
+      - name: Download the built PDFs
+        uses: actions/download-artifact@v4
+        with:
+          name: resume-pdfs
+
       - name: Checkout
         uses: actions/checkout@v6
 
