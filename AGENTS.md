@@ -118,6 +118,31 @@ README says the same (reconciled by the `update-readme` skill).
 - README page counts and score claims must match reality; update scores only
   after a second confirming run.
 
+## CI / publishing (`.github/workflows/release.yml`)
+
+- Runs on pushed tags (release attach, tag-only step) and
+  `workflow_dispatch`. After the build, `publish-google-docs` publishes
+  each PDF as a Google Docs document via `scripts/publish_google_docs.py`
+  (pypdf text extraction → Docs API `documents.create` + `batchUpdate`
+  insertText; the Docs API cannot convert PDFs).
+- Auth is a 3-legged OAuth refresh token (secrets `GOOGLE_OAUTH_*`),
+  minted once with `scripts/google_oauth_token.py` (PKCE, localhost:8080,
+  `documents` scope only). Never print or commit those secrets.
+- **Consumer-account constraint (verified 2026-12-08)**: service accounts
+  on `gmail.com` projects cannot create Drive content (403 / "no storage
+  quota"); shared drives are Workspace-only. OAuth delegation is the
+  supported path. Consent screens in "Testing" issue 7-day refresh
+  tokens — keep the app in production.
+- **LinkedIn cannot be automated** for profile sections: Publications is
+  editable only via the compliance-only Profile Edit API; the self-serve
+  Profile API is read-only and `w_member_social` covers feed posts only.
+  The "My Résumé" publication link is updated manually, pointing at
+  `releases/latest/download/Jean-Pierre.Chauvel.Resume.pdf`.
+- The GCP project also has a WIF pool/provider (`github-pool`/
+  `github-provider`, scoped to `jpchauvel/resume`) and
+  `iam.workloadIdentityUser` on `github-actions-sa@my-resume-517100` —
+  currently unused by the workflow; deletable if not wanted.
+
 ## Git
 
 - Commit/push **only when the owner asks**. Remote is

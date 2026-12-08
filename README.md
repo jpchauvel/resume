@@ -492,6 +492,45 @@ Or just ask naturally:
 > *find remote senior python jobs* · *@find-jobs-and-apply prepare a
 > draft for this posting* · *fill out the Greenhouse form for role X*
 
+Releases and publishing (GitHub Actions)
+----------------------------------------
+
+The `Release PDFs` workflow (`.github/workflows/release.yml`) runs on
+every pushed tag (and on manual `workflow_dispatch` for testing):
+
+1. **Build** — all five PDFs, verified non-empty, attached to a GitHub
+   Release (tag pushes only) with auto-generated notes. The stable
+   `https://github.com/jpchauvel/resume/releases/latest/download/<file>`
+   URLs always point at the newest release.
+2. **Publish to Google Docs** — each résumé PDF is published as a
+   Google Docs document in the account owner's Drive, titled
+   `<document> (release <tag>)`, with the extracted text inserted via
+   the Docs API (`scripts/publish_google_docs.py`; the Docs API cannot
+   convert PDFs, so the documents carry the text while the typeset
+   PDFs live on the Release). Links land in the run's step summary.
+
+Authentication for the Google step is a 3-legged OAuth refresh token
+stored as repo secrets (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`,
+`GOOGLE_OAUTH_REFRESH_TOKEN`), minted once with
+`scripts/google_oauth_token.py` (local consent, PKCE, localhost:8080
+redirect, `documents` scope only). Two constraints discovered and
+verified the hard way (2026-12-08):
+
+- **Service accounts on consumer (`gmail.com`) accounts cannot create
+  Drive content** — `documents.create` fails with a bare 403 and Drive
+  fails with "Service Accounts do not have storage quota". OAuth
+  delegation (the refresh token) is the supported path; shared drives
+  are Workspace-only.
+- Refresh tokens from consent screens in **"Testing"** status expire
+  after 7 days — the consent screen must be published to production
+  (unverified is fine for a single user with the `documents` scope).
+
+**LinkedIn is not automated.** The self-serve Profile API is read-only,
+the Publications section is editable only through the compliance-only
+Profile Edit API, and `w_member_social` covers feed posts only — so the
+"My Résumé" publication link is updated manually, pointing at the
+`releases/latest/download/` URL above.
+
 License
 -------
 
