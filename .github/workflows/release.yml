@@ -104,13 +104,13 @@ jobs:
       GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
       GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
       - name: Download the built PDFs
         uses: actions/download-artifact@v4
         with:
           name: resume-pdfs
-
-      - name: Checkout
-        uses: actions/checkout@v6
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
