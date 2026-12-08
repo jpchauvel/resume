@@ -2,14 +2,18 @@ name: Release PDFs
 
 # Build all five résumé PDFs and attach them to a GitHub Release
 # every time a new tag is pushed. The publish-google-docs job then
-# publishes each résumé as a Google Docs document (Workload Identity
-# Federation — no stored Google secrets).
+# publishes each résumé as a Google Docs document, acting as the
+# account owner through an OAuth refresh token (Google service
+# accounts on consumer accounts cannot create Drive content).
 
 on:
   push:
     tags:
       - "*"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 permissions:
   contents: write
@@ -75,35 +79,29 @@ jobs:
   #   - the provider's attribute condition restricted to this repository.
   # GOOGLE_DRIVE_FOLDER_ID is optional (repo variable): a Drive folder
   # shared with the service account to keep the published docs in.
+  # Creates the documents as the account owner via an OAuth refresh
+  # token minted once with scripts/google_oauth_token.py (service
+  # accounts lack Drive quota on consumer accounts). Required secrets:
+  #   GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET,
+  #   GOOGLE_OAUTH_REFRESH_TOKEN
   publish-google-docs:
     name: Publish to Google Docs
     needs: build-and-release
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
     env:
-      GOOGLE_OWNER_EMAIL: jean.p.chauvel@gmail.com
-      GOOGLE_DRIVE_FOLDER_ID: ${{ vars.GOOGLE_DRIVE_FOLDER_ID }}
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+      GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-
-      - name: Authenticate to Google Cloud (Workload Identity Federation)
-        id: auth
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: 'projects/212587317370/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
-          service_account: 'github-actions-sa@my-resume-517100.iam.gserviceaccount.com'
-          token_format: 'access_token'
-          access_token_scopes: 'https://www.googleapis.com/auth/documents,https://www.googleapis.com/auth/drive'
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
 
       - name: Publish the résumés as Google Docs
-        env:
-          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           uv run scripts/publish_google_docs.py \
             Jean-Pierre.Chauvel.Resume.pdf \

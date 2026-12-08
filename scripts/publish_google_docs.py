@@ -5,21 +5,22 @@
 # ///
 """Publish the résumé PDFs as Google Docs documents.
 
-Designed to run in GitHub Actions (see .github/workflows/release.yml)
-behind google-github-actions/auth@v2 with Workload Identity Federation:
-the auth action exchanges the workflow's OIDC token for a service-account
-access token, exported as GOOGLE_OAUTH_ACCESS_TOKEN. No stored Google
-secrets are involved.
+Designed to run in GitHub Actions (see .github/workflows/release.yml).
+It acts as the account owner through a 3-legged OAuth refresh token
+(GOOGLE_OAUTH_REFRESH_TOKEN, minted once with
+scripts/google_oauth_token.py): Google service accounts on consumer
+(gmail.com) accounts cannot create Drive content ("Service Accounts do
+not have storage quota"), so OAuth delegation is the supported path.
+The documents are created in the owner's own Drive.
 
 For each PDF this script:
-  1. extracts the text with pypdf (the repo's text-extraction convention),
-  2. creates a Google Docs document titled "<document> (release <ref>)"
+  1. exchanges the refresh token for a short-lived access token
+     (documents scope),
+  2. extracts the text with pypdf (the repo's text-extraction
+     convention),
+  3. creates a Google Docs document titled "<document> (release <ref>)"
      via POST /v1/documents,
-  3. inserts the extracted text via documents.batchUpdate insertText,
-  4. shares the document with GOOGLE_OWNER_EMAIL as writer (so the owner
-     can actually see it — the service account owns what it creates),
-  5. optionally moves it into the Drive folder GOOGLE_DRIVE_FOLDER_ID
-     (a folder the owner has shared with the service account).
+  4. inserts the extracted text via documents.batchUpdate insertText.
 
 The Docs API creates text documents; it cannot convert PDFs (Drive
 conversion does not accept PDF→Docs), so the published documents carry
@@ -27,7 +28,8 @@ the extracted text, not the typeset layout. The typeset PDFs remain on
 the GitHub Release.
 
 Usage:
-    uv run scripts/publish_google_docs.py *.pdf
+    GOOGLE_OAUTH_CLIENT_ID=... GOOGLE_OAUTH_CLIENT_SECRET=... \
+    GOOGLE_OAUTH_REFRESH_TOKEN=... uv run scripts/publish_google_docs.py *.pdf
 """
 
 import json
@@ -38,18 +40,43 @@ import urllib.parse
 import urllib.request
 
 DOCS_API = "https://docs.googleapis.com/v1/documents"
-DRIVE_API = "https://www.googleapis.com/drive/v3/files"
-SCOPE_WARNING = (
-    "publish-google-docs: GOOGLE_OAUTH_ACCESS_TOKEN is not set — the "
-    "google-github-actions/auth step is missing or failed."
-)
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+
+
+def access_token():
+    """Exchange the stored refresh token for a short-lived access token."""
+    client_id = os.environ.get("GOOGLE_OAUTH_CLIENT_ID")
+    client_secret = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET")
+    refresh = os.environ.get("GOOGLE_OAUTH_REFRESH_TOKEN")
+    if not (client_id and client_secret and refresh):
+        sys.exit(
+            "publish-google-docs: GOOGLE_OAUTH_CLIENT_ID, "
+            "GOOGLE_OAUTH_CLIENT_SECRET and GOOGLE_OAUTH_REFRESH_TOKEN must "
+            "be set (mint the refresh token once with "
+            "scripts/google_oauth_token.py).")
+    data = urllib.parse.urlencode({
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "refresh_token": refresh,
+        "grant_type": "refresh_token",
+    }).encode()
+    req = urllib.request.Request(TOKEN_URL, data=data, method="POST",
+                                 headers={"Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read())["access_token"]
+    except urllib.error.HTTPError as err:
+        sys.exit(f"publish-google-docs: token refresh failed ({err.code}) — "
+                 f"the refresh token may be revoked or expired. Re-run "
+                 f"scripts/google_oauth_token.py.\n"
+                 f"{err.read().decode(errors='replace')[:1000]}")
 
 
 def api(method, url, body=None):
-    """Call a Google API with the workload-identity access token."""
+    """Call a Google API with the delegated access token."""
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method, headers={
-        "Authorization": "Bearer " + os.environ["GOOGLE_OAUTH_ACCESS_TOKEN"],
+        "Authorization": "Bearer " + TOKEN,
         "Content-Type": "application/json",
     })
     try:
@@ -57,11 +84,8 @@ def api(method, url, body=None):
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as err:
-        detail = err.read().decode(errors="replace")[:2000]
-        message = (f"publish-google-docs: {method} {url} -> {err.code}\n{detail}")
-        if err.code in (403, 404) and url.startswith(DRIVE_API):
-            raise RuntimeError(message)  # sharing/moving is best-effort
-        sys.exit(message)
+        sys.exit(f"publish-google-docs: {method} {url} -> {err.code}\n"
+                 f"{err.read().decode(errors='replace')[:2000]}")
 
 
 def pdf_text(path):
@@ -69,35 +93,13 @@ def pdf_text(path):
     return "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
 
 
-def share(document_id, owner_email):
-    try:
-        api("POST",
-            f"{DRIVE_API}/{document_id}/permissions?sendNotificationEmail=false"
-            f"&fields=id",
-            {"role": "writer", "type": "user", "emailAddress": owner_email})
-    except RuntimeError as err:
-        print(f"publish-google-docs: WARNING — could not share {document_id} "
-              f"with {owner_email}: {err}", file=sys.stderr)
-
-
-def move_to_folder(document_id, folder_id):
-    try:
-        api("PATCH",
-            f"{DRIVE_API}/{document_id}"
-            f"?addParents={urllib.parse.quote(folder_id)}&fields=id,parents",
-            {})
-    except RuntimeError as err:
-        print(f"publish-google-docs: WARNING — could not move {document_id} "
-              f"into folder {folder_id}: {err}", file=sys.stderr)
-
-
 def main():
-    token = os.environ.get("GOOGLE_OAUTH_ACCESS_TOKEN")
-    if not token:
-        sys.exit(SCOPE_WARNING)
+    global TOKEN
+    if not os.environ.get("GOOGLE_OAUTH_REFRESH_TOKEN"):
+        sys.exit("publish-google-docs: GOOGLE_OAUTH_REFRESH_TOKEN is not set — "
+                 "mint one with scripts/google_oauth_token.py.")
+    TOKEN = access_token()
 
-    owner = os.environ.get("GOOGLE_OWNER_EMAIL", "")
-    folder = os.environ.get("GOOGLE_DRIVE_FOLDER_ID", "")
     ref = os.environ.get("GITHUB_REF_NAME", "local")
     pdfs = [a for a in sys.argv[1:] if a.endswith(".pdf")]
     if not pdfs:
@@ -120,11 +122,6 @@ def main():
                 },
             }],
         })
-
-        if owner:
-            share(document_id, owner)
-        if folder:
-            move_to_folder(document_id, folder)
 
         url = f"https://docs.google.com/document/d/{document_id}/edit"
         created.append((title, url))
