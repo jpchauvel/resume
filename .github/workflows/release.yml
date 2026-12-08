@@ -96,7 +96,7 @@ jobs:
           workload_identity_provider: 'projects/212587317370/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
           service_account: 'github-actions-sa@my-resume-517100.iam.gserviceaccount.com'
           token_format: 'access_token'
-          scopes: 'https://www.googleapis.com/auth/documents,https://www.googleapis.com/auth/drive'
+          access_token_scopes: 'https://www.googleapis.com/auth/documents,https://www.googleapis.com/auth/drive'
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
