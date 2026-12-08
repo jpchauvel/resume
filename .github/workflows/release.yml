@@ -102,6 +102,8 @@ jobs:
         uses: astral-sh/setup-uv@v7
 
       - name: Publish the résumés as Google Docs
+        env:
+          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           uv run scripts/publish_google_docs.py \
             Jean-Pierre.Chauvel.Resume.pdf \
