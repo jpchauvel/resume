@@ -1,12 +1,15 @@
 name: Release PDFs
 
 # Build all five résumé PDFs and attach them to a GitHub Release
-# every time a new tag is pushed.
+# every time a new tag is pushed. The publish-google-docs job then
+# publishes each résumé as a Google Docs document (Workload Identity
+# Federation — no stored Google secrets).
 
 on:
   push:
     tags:
       - "*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -49,6 +52,7 @@ jobs:
           ls -lh *.pdf
 
       - name: Create release with PDFs
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
         with:
           files: |
@@ -58,3 +62,50 @@ jobs:
             Jean-Pierre.Chauvel.CV.español.pdf
             Jean-Pierre.Chauvel.CV.español.full.pdf
           generate_release_notes: true
+
+  # Publish each résumé as a Google Docs document in the owner's Drive.
+  #
+  # Auth is Workload Identity Federation (keyless): the workflow's OIDC
+  # token is exchanged for a short-lived service-account access token —
+  # no Google secrets are stored in the repository. Requirements on the
+  # Google Cloud project (my-resume-517100):
+  #   - Docs API + Drive API enabled,
+  #   - the workload identity pool's principalSet granted
+  #     roles/workloadIdentityUser on the service account,
+  #   - the provider's attribute condition restricted to this repository.
+  # GOOGLE_DRIVE_FOLDER_ID is optional (repo variable): a Drive folder
+  # shared with the service account to keep the published docs in.
+  publish-google-docs:
+    name: Publish to Google Docs
+    needs: build-and-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GOOGLE_OWNER_EMAIL: jean.p.chauvel@gmail.com
+      GOOGLE_DRIVE_FOLDER_ID: ${{ vars.GOOGLE_DRIVE_FOLDER_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/212587317370/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
+          service_account: 'github-actions-sa@my-resume-517100.iam.gserviceaccount.com'
+          token_format: 'access_token'
+          scopes: 'https://www.googleapis.com/auth/documents,https://www.googleapis.com/auth/drive'
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Publish the résumés as Google Docs
+        run: |
+          uv run scripts/publish_google_docs.py \
+            Jean-Pierre.Chauvel.Resume.pdf \
+            Jean-Pierre.Chauvel.Resume.full.pdf \
+            Jean-Pierre.Chauvel.Resume.ats.pdf \
+            "Jean-Pierre.Chauvel.CV.español.pdf" \
+            "Jean-Pierre.Chauvel.CV.español.full.pdf"
