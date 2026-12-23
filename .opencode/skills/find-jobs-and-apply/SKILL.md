@@ -15,6 +15,17 @@ Before collecting personal details, explain that the user can copy `assets/profi
 
 ## Discovery
 
+- Pull remote job openings from these sites:
+  - `https://remoteyeah.com`
+  - `https://djangojobboard.com`
+  - `https://getonbrd.com`
+  - `https://linkedin.com`
+  - `https://news.ycombinator.com`
+  - `https://weworkremotely.com`
+  - `https://remotive.com`
+  - `https://nodesk.co`
+  - `https://remote.co`
+  - `https://flexjobs.com`
 - Prefer permitted public search/results pages and official employer career pages. Treat LinkedIn and Hacker News (`https://news.ycombinator.com`) as discovery sources; use their supported interfaces and accessible pages. Respect each service's terms, robots/access controls, rate limits, and login boundaries. Do not evade blocks, authentication, paywalls, or anti-bot measures.
 - Choose tools based on the task: Lightpanda for lightweight page retrieval where supported; Playwright for interactive pages and browser automation; Playwright MCP for browser steering and visible user review. Use AI to classify roles, extract requirements, and rank fit, with a source URL and evidence for each extracted fact.
 - If using `curl_cffi`, consult current Context7 documentation first when Context7 is available. Use it only for ordinary supported HTTP requests; do not impersonate browser fingerprints to evade site controls.
