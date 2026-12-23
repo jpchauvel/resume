@@ -12,7 +12,7 @@ Documents
 | File | Description | Pages |
 |------|-------------|-------|
 | `Jean-Pierre.Chauvel.Resume.tex` | English résumé, short version | 5 |
-| `Jean-Pierre.Chauvel.Resume.full.tex` | English résumé, full version | 11 |
+| `Jean-Pierre.Chauvel.Resume.full.tex` | English résumé, full version | 10 |
 | `Jean-Pierre.Chauvel.Resume.ats.tex` | English résumé, ATS-native 2-page condensed version | 2 |
 | `Jean-Pierre.Chauvel.CV.español.tex` | Spanish CV, short version | 6 |
 | `Jean-Pierre.Chauvel.CV.español.full.tex` | Spanish CV, full version | 11 |
@@ -24,7 +24,7 @@ verified performance metrics. Experience now spans 2002–2026 (early
 COM/FoxPro/PHP-era roles through current AWS/Python work). The
 ATS-native variant was validated
 against automated ATS scoring engines (93/100, "Excellent"; the moderncv
-variants score 86–89) and typeset to parse cleanly: no hyphenation, no
+variants score 86–90) and typeset to parse cleanly: no hyphenation, no
 icon glyphs, no font expansion, no footer page-number artifacts,
 standard section headers, and title-first entry format.
 
@@ -171,7 +171,7 @@ The agent will then:
    ATS SCORE SUMMARY
    ──────────────────────────────────────────────────────────────────
    Resume      Scorer A   Scorer B        ats-engine (es/en)          ats-xray (es)
-   Resume.ats  avg 73     93 Excellent    readiness 100/100 (34/34)   n/a (en)
+   Resume.ats  avg 76     93 Excellent    readiness 100/100 (34/34)   n/a (en)
    CV es       n/a (es)   n/a (es)        readiness 79/100 (20/24)    1 finding(s)
    ...
    ```

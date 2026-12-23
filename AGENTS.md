@@ -55,6 +55,12 @@ README says the same (reconciled by the `update-readme` skill).
 - Spanish readiness ceiling: CV es dropped 83→79 when the 2002–2006
   entries pushed word count past the engine's length check — by design;
   don't cut experience to please the length warning.
+- moderncv header/footer artifact: ats-engine ("1 term or line is
+  repeated…", contact line ×5–×11) and ats-xray ("Encabezado o pie
+  repetido") flag the moderncv contact line repeating in extracted text
+  on the four moderncv documents — a template extraction artifact, not a
+  content bug; the ATS-native variant extracts it exactly once. Don't
+  restructure the moderncv layout to silence it.
 - Python scripts bootstrap deps lazily via uv (PEP 723); external engines
   (npm CLIs, HTTP scorer APIs) are reached through `npx -y`/HTTP by
   `score.py` itself — no manual installs.
@@ -65,6 +71,21 @@ README says the same (reconciled by the `update-readme` skill).
   the ATS-native file — the EDUCATION section is verifiably present in the
   extracted PDF text; its other suggestions (keyword stuffing, Taleo
   variants) are noise.
+- Federated run 2026-12-23 (all five PDFs, default JD): Scorer B 93/90/86
+  (ats/short/full) — the short version moved 89→90 after an honest fix
+  round; ats-engine readiness 100 (ats), 84 (short), 80 (full); ES docs
+  steady at 79 readiness; Scorer A avg 73.5–76.8; local LoRA again 51–52
+  on all five. Scorer A hallucinated "missing Education" on **all three**
+  English files (verified present via pypdf) and a "truncated work
+  entry" on the ATS-native file whose full sentence exists in the PDF —
+  both noise. Fixes applied (mirrored in Spanish): the full version's 21
+  first-person bullets rewritten to action-verb style (ats-engine
+  first-person/weak-verb findings cleared; over-long bullets 12→4;
+  readiness 79→80), and the Applisys single mega-bullet split into its
+  three factual components in all four short/full variants (Scorer B
+  experience_clarity 63→68 on the short version). Full version remains
+  at its honest Scorer B ceiling (~86; experience_clarity bound to the
+  year-only date parser).
 - Docker ATS engines (added 2026-12-07): `ats-run-local` also drives two
   FLOSS MIT engines in containers via
   `.opencode/skills/ats-run-local/docker-compose.yml` — VeriWorkly
