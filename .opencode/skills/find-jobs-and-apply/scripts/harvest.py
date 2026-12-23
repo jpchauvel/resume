@@ -2,18 +2,26 @@
 """Harvest job offers into data/db.json.
 
 Discovery lanes, fastest first:
-  1. curl_cffi (Chrome TLS/JA3 impersonation) — HN Algolia API, ATS job
-     APIs, any JSON endpoint. Fast and quiet; plain `requests` fingerprints
-     get blocked, this doesn't.
+  1. curl_cffi (Chrome TLS/JA3 impersonation) — HN Algolia API, Remotive and
+     GetOnBoard JSON APIs, WWR / Django Job Board / NoDesk RSS feeds,
+     remoteyeah.com sitemap + SSR job pages, any ATS job API. Fast and
+     quiet; plain `requests` fingerprints get blocked, this doesn't.
   2. Lightpanda over CDP (`LP.dump`) — for JS-rendered pages curl_cffi
-     can't read.
-  3. LinkedIn is NOT harvested here: it is AI-steered through the
-     Playwright MCP with the owner's own session (see SKILL.md).
+     can't read (remote.co's job list is behind an Akamai bot check; only
+     the render lane reaches it, start `lightpanda serve` first).
+  3. LinkedIn and FlexJobs are NOT harvested here: LinkedIn is AI-steered
+     through the Playwright MCP with the owner's own session; FlexJobs is
+     paywalled (see SKILL.md).
 
 Usage:
   python3 harvest.py --target "senior python backend engineer, LLM, RAG, AI" \
-                     [--min-score 70] [--hn] [--max-hn-threads 3] \
+                     [--min-score 70] [--hn] [--remote] [--max-hn-threads 3] \
+                     [--getonbrd-pages 1] [--max-remoteyeah 20] \
                      [greenhouse:anthropic] [ashby:cerebras] ...
+
+  --remote runs every remote-board lane below; individual lanes:
+    --remotive  --wwr  --django  --nodesk  --getonbrd  --remoteyeah
+    --remoteco
 
 PEP 723: run with `uv run harvest.py`.
 """
@@ -28,6 +36,8 @@ import os
 import re
 import sys
 import time
+import xml.etree.ElementTree as ET
+from urllib.parse import unquote
 
 import curl_cffi
 
@@ -171,6 +181,218 @@ def harvest_ashby(slug: str, profile_text: str) -> list[dict]:
     return out
 
 
+# --- remote boards: JSON APIs ------------------------------------------------
+
+def harvest_remotive(profile_text: str) -> list[dict]:
+    prof = compile_profile(profile_text)
+    r = http_get("https://remotive.com/api/remote-jobs", params={"limit": 100})
+    out = []
+    for j in r.json().get("jobs", []):
+        job = {"title": j.get("title", ""), "company": j.get("company_name", ""),
+               "url": j["url"], "source": "remotive",
+               "location": j.get("candidate_required_location", ""),
+               "text": f'{j.get("candidate_required_location", "")} '
+                       f'{TAG.sub(" ", j.get("description", ""))}'[:3000]}
+        job["match_score"] = match_score(job, prof)
+        if job["match_score"]:
+            out.append(job)
+    return out
+
+
+def harvest_getonbrd(profile_text: str, pages: int = 1,
+                     max_queries: int = 4) -> list[dict]:
+    """GetOnBoard's search API is strict-AND full-text, so issue one
+    request per target keyword and merge the results."""
+    prof = compile_profile(profile_text)
+    words = list(dict.fromkeys(
+        w for w in re.split(r"[^a-z0-9]+", profile_text.lower()) if len(w) >= 3))
+    out, seen = [], set()
+    for query in words[:max_queries]:
+        for page in range(1, pages + 1):
+            r = http_get("https://www.getonbrd.cl/api/v0/search/jobs",
+                         params={"query": query, "per_page": 100,
+                                 "page": page})
+            data = r.json().get("data", [])
+            for j in data:
+                if j["id"] in seen:
+                    continue
+                seen.add(j["id"])
+                a = j["attributes"]
+                job = {"title": a.get("title", ""), "company": "",
+                       "url": (j.get("links") or {}).get("public_url", ""),
+                       "source": "getonbrd",
+                       "text": f'{a.get("remote_modality", "")} '
+                               f'{a.get("remote_zone", "")} '
+                               f'{a.get("seniority", "")} '
+                               f'{TAG.sub(" ", a.get("description", ""))}'[:3000]}
+                if isinstance(pub := a.get("published_at"), (int, float)):
+                    job["date"] = datetime.datetime.fromtimestamp(
+                        pub, datetime.timezone.utc).isoformat()
+                job["match_score"] = match_score(job, prof)
+                if job["match_score"]:
+                    out.append(job)
+            if len(data) < 100:
+                break
+            time.sleep(1.5)  # polite
+    return out
+
+
+# --- remote boards: RSS feeds ------------------------------------------------
+
+def local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def rss_items(xml_text: str) -> list[dict]:
+    """Flatten an RSS/Atom feed into a list of {element: text} dicts."""
+    root = ET.fromstring(xml_text.encode())
+    items = []
+    for item in root.iter("item"):
+        items.append({local_name(el.tag): (el.text or "").strip()
+                      for el in item})
+    return items
+
+
+def harvest_wwr(profile_text: str) -> list[dict]:
+    prof = compile_profile(profile_text)
+    r = http_get("https://weworkremotely.com/remote-jobs.rss")
+    out = []
+    for it in rss_items(r.text):
+        title = (it.get("title") or "").strip()
+        company, _, role = title.partition(": ")
+        job = {"title": (role or title).strip(),
+               "company": company.strip() or "wwr",
+               "url": it.get("link", ""), "source": "wwr",
+               "location": it.get("region", ""),
+               "text": f'{it.get("region", "")} {it.get("category", "")} '
+                       f'{TAG.sub(" ", it.get("description", ""))}'[:3000]}
+        job["match_score"] = match_score(job, prof)
+        if job["match_score"]:
+            out.append(job)
+    return out
+
+
+def slug_company(url: str, title: str, default: str) -> str:
+    """djangojobboard slugs look like /5983/<title-slug>-<company-slug>/."""
+    slug = unquote(url.rstrip("/").rsplit("/", 1)[-1])
+    tslug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    if tslug and slug.startswith(tslug + "-"):
+        return slug[len(tslug) + 1:].replace("-", " ")[:60]
+    return slug.replace("-", " ")[:60] or default
+
+
+def harvest_djangojobboard(profile_text: str) -> list[dict]:
+    prof = compile_profile(profile_text)
+    r = http_get("https://djangojobboard.com/feed/rss/")
+    out = []
+    for it in rss_items(r.text):
+        url = it.get("link", "")
+        job = {"title": (it.get("title") or "").strip(),
+               "company": slug_company(url, it.get("title") or "", "django"),
+               "url": url, "source": "django",
+               "text": TAG.sub(" ", it.get("description", ""))[:3000]}
+        job["match_score"] = match_score(job, prof)
+        if job["match_score"]:
+            out.append(job)
+    return out
+
+
+def harvest_nodesk(profile_text: str) -> list[dict]:
+    prof = compile_profile(profile_text)
+    r = http_get("https://nodesk.co/remote-jobs/index.xml")
+    out = []
+    for it in rss_items(r.text):
+        title = (it.get("title") or "").strip()
+        role, sep, company = title.rpartition(" at ")
+        job = {"title": (role if sep else title).strip(),
+               "company": (company.strip() if sep else "nodesk"),
+               "url": it.get("link", ""), "source": "nodesk",
+               "text": TAG.sub(" ", it.get("description", ""))[:3000]}
+        job["match_score"] = match_score(job, prof)
+        if job["match_score"]:
+            out.append(job)
+    return out
+
+
+def harvest_remoteco(profile_text: str) -> list[dict]:
+    """remote.co's job list is JS-rendered behind an Akamai bot check —
+    only the sanctioned lightpanda render lane can read it."""
+    prof = compile_profile(profile_text)
+    try:
+        md = render("https://remote.co/remote-jobs/")["markdown"]
+    except Exception:
+        print("  remoteco  —  skipped: start `lightpanda serve --host "
+              "127.0.0.1 --port 9222` first")
+        return []
+    out = []
+    matches = list(re.finditer(
+        r"### \[([^\]]+)\]\((https://remote\.co/job-details/[^)]+)\)", md))
+    if not matches:
+        print("  remoteco  —  no job links rendered (bot challenge page or "
+              "layout change); retry later")
+        return []
+    for i, m in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(md)
+        seg = md[m.end():end]
+        c = re.search(r"#### ([^\n]+)", seg)
+        job = {"title": m.group(1).strip(),
+               "company": c.group(1).strip() if c else "remote.co",
+               "url": m.group(2), "source": "remoteco",
+               "text": seg[:3000]}
+        job["match_score"] = match_score(job, prof)
+        if job["match_score"]:
+            out.append(job)
+    return out
+
+
+# --- remoteyeah: sitemap prefilter -> SSR job pages --------------------------
+
+def harvest_remoteyeah(profile_text: str, max_fetch: int = 20) -> list[dict]:
+    prof = compile_profile(profile_text)
+    r = http_get("https://remoteyeah.com/sitemap-jobs-1.xml")
+    urls = re.findall(r"<loc>(https://remoteyeah\.com/jobs/[^<]+)</loc>",
+                      r.text)
+def harvest_remoteyeah(profile_text: str, max_fetch: int = 20) -> list[dict]:
+    prof = compile_profile(profile_text)
+    r = http_get("https://remoteyeah.com/sitemap-jobs-1.xml")
+    entries = re.findall(
+        r"<loc>(https://remoteyeah\.com/jobs/[^<]+)</loc>"
+        r"(?:.*?<lastmod>([^<]+)</lastmod>)?", r.text, re.S)
+    # Pre-filter on the slug (title + company words) with the title/
+    # seniority dimensions only — skills need the page body, so full
+    # scoring happens after the fetch. Newest slugs first (the sitemap
+    # keeps expired URLs too: those pages answer 410 and are skipped).
+    weak = dict(prof, skills=[], require_ai=False)
+    cands = []
+    for u, lastmod in entries:
+        s = match_score({"title": u.rsplit("/", 1)[-1].replace("-", " "),
+                         "text": ""}, weak)
+        if s:
+            cands.append((lastmod, s, u))
+    cands.sort(key=lambda e: (e[0], e[1]), reverse=True)  # newest, then score
+    out = []
+    for _, _, url in cands[:max_fetch]:
+        try:
+            page = http_get(url)
+        except Exception:
+            continue  # expired listing (HTTP 410) etc.
+        m = re.search(r"<title>([^<]*)</title>", page.text)
+        title = (m.group(1).strip() if m else "")
+        role, sep, company = title.rpartition(" at ")
+        start = page.text.find("<h2>Description:</h2>")
+        end = page.text.find("Related jobs", start)
+        body = page.text[start:end if end > 0 else start + 20000]
+        job = {"title": (role if sep else title).strip(),
+               "company": (company.strip() or "remoteyeah"),
+               "url": url, "source": "remoteyeah",
+               "text": TAG.sub(" ", body)[:3000]}
+        job["match_score"] = match_score(job, prof)
+        if job["match_score"]:
+            out.append(job)
+        time.sleep(1.0)  # polite
+    return out
+
+
 # --- lightpanda render lane (JS-rendered boards) ----------------------------
 
 def render(url: str, wait_ms: int = 2500) -> dict:
@@ -216,10 +438,11 @@ def save_db(db: dict) -> None:
 
 def upsert(db: dict, job: dict) -> bool:
     """Dedupe by any canonical URL; enriched records are never overwritten."""
-    candidates = {job["url"], job.get("hn_item", "")}
+    candidates = {u for u in (job["url"], job.get("hn_item", "")) if u}
     for j in db["jobs"]:
-        known = {j.get("url", ""), j.get("canonical_url", ""),
-                 j.get("source_url", ""), j.get("hn_item", "")}
+        known = {u for u in (j.get("url", ""), j.get("canonical_url", ""),
+                             j.get("source_url", ""), j.get("hn_item", ""))
+                 if u}
         if candidates & known:
             return False  # already registered; keep existing (enriched) record
     job["status"] = "discovered"
@@ -250,13 +473,23 @@ def main() -> None:
                 new += 1
                 print(f'  hn         {job["match_score"]:3d}  '
                       f'{job["company"][:22]:22s} {job["url"][:70]}')
-    for spec in sources:
-        ats, slug = spec.split(":", 1)
-        fn = {"greenhouse": harvest_greenhouse, "ashby": harvest_ashby}.get(ats)
-        for job in (fn or (lambda *a: []))(slug, target):
+    boards = {
+        "remotive": harvest_remotive, "wwr": harvest_wwr,
+        "django": harvest_djangojobboard, "nodesk": harvest_nodesk,
+        "getonbrd": harvest_getonbrd, "remoteyeah": harvest_remoteyeah,
+        "remoteco": harvest_remoteco,
+    }
+    lanes = ({k: {} for k in boards} if "--remote" in argv else
+             {k: {} for k in boards if f"--{k}" in argv})
+    if "getonbrd" in lanes:
+        lanes["getonbrd"] = {"pages": int(opt("--getonbrd-pages", "1"))}
+    if "remoteyeah" in lanes:
+        lanes["remoteyeah"] = {"max_fetch": int(opt("--max-remoteyeah", "20"))}
+    for name, kw in lanes.items():
+        for job in boards[name](target, **kw):
             if job["match_score"] >= min_score and upsert(db, job):
                 new += 1
-                print(f'  {ats:10s} {job["match_score"]:3d}  '
+                print(f'  {name:10s} {job["match_score"]:3d}  '
                       f'{job["company"][:22]:22s} {job["url"][:70]}')
 
     save_db(db)
