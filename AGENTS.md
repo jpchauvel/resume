@@ -109,12 +109,25 @@ README says the same (reconciled by the `update-readme` skill).
   (`db.json`, `profile.json`, `drafts/`, `settings.json`) — **gitignored and
   must never be committed** (real profile data). Same for `.playwright-mcp/`
   (browser session artifacts capture application pages).
-- `harvest.py` walks only "Who is hiring?" HN threads (the old filter was
-  dead code and polluted `db.json` with job-seeker posts — fixed 2026-12-07;
-  don't reintroduce bare-`re.match` title filters).
-- LinkedIn blocks anonymous access at the edge (HTTP 429 on both direct
-  fetch and a fresh browser). Searching it requires the owner's logged-in
-  session; don't try to work around it.
+- `harvest.py` walks only "Who is hiring?" HN threads via the HN Algolia
+  API (the old filter was dead code and polluted `db.json` with
+  job-seeker posts — fixed 2026-12-07; don't reintroduce bare-`re.match`
+  title filters). Remote-board lanes (added 2026-12-23, `--remote` or
+  individual `--remotive/--wwr/--django/--nodesk/--getonbrd/--remoteyeah/
+  --remoteco`): Remotive JSON API, GetOnBoard search API (strict-AND
+  full-text — query one keyword per request and merge), WWR/Django Job
+  Board/NoDesk RSS, remoteyeah sitemap + SSR pages (sitemap keeps expired
+  URLs that answer 410), remote.co via the Lightpanda render lane only
+  (Akamai bot check — never bypass; needs `lightpanda serve` on :9222).
+  LinkedIn/FlexJobs are not script-harvested. LinkedIn blocks anonymous
+  access at the edge (HTTP 429 on both direct fetch and a fresh browser);
+  searching it requires the owner's logged-in session; don't try to work
+  around it.
+- Beware `.get(key, "")` default values inside dedupe/matching logic:
+  `upsert()`'s URL sets always contained `""`, so every upsert into a
+  non-empty `db.json` silently returned False and nothing was registered
+  (fixed 2026-12-23). When a harvest run reports "0 new" against hits,
+  suspect dedupe before feed drift — verify with an empty temp `DB_PATH`.
 - README page counts and score claims must match reality; update scores only
   after a second confirming run.
 

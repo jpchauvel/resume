@@ -447,13 +447,17 @@ Key properties:
   `submitted_by_user`/`closed`). Deduplicated by canonical URL.
 - **Discovery lanes, fastest first**: `curl_cffi` (Chrome TLS/JA3
   impersonation — plain `requests` fingerprints get blocked) for JSON
-  APIs such as the HN Algolia API and ATS job APIs (`greenhouse:org`,
-  `ashby:org`, …) — HN harvesting walks only the monthly "Ask HN: Who
-  is hiring?" threads; Lightpanda over CDP for JS-rendered pages;
+  APIs such as the HN Algolia API, the Remotive and GetOnBoard job
+  APIs, the We Work Remotely / Django Job Board / NoDesk RSS feeds,
+  the remoteyeah.com sitemap (newest-first, expired URLs skipped), and
+  ATS job APIs (`greenhouse:org`, `ashby:org`, …) — HN harvesting walks
+  only the monthly "Ask HN: Who is hiring?" threads; Lightpanda over CDP
+  for JS-rendered pages (remote.co's job list is behind an Akamai bot
+  check that is never bypassed — the render lane is best-effort);
   **LinkedIn** is AI-steered through the Playwright MCP with your own
   session rather than harvested by script (anonymous access is blocked
   at the edge with HTTP 429, in both direct fetches and a fresh
-  browser).
+  browser), and **FlexJobs** is paywalled — neither is in `harvest.py`.
 - **Plan-driven form filling** — the agent reads the real application
   form, authors a JSON plan (`data/plans/<id>.json`), and
   `form_pilot.py` executes it through Lightpanda or Chromium. Values
@@ -477,7 +481,11 @@ Key properties:
 Usage:
 
 ```bash
-# discover postings (results persist in data/db.json)
+# discover postings from every remote board + HN (results persist in data/db.json)
+uv run .opencode/skills/find-jobs-and-apply/scripts/harvest.py \
+    --target "senior python backend engineer, LLM, RAG, AI" --remote --hn
+
+# or individual lanes and ATS boards
 uv run .opencode/skills/find-jobs-and-apply/scripts/harvest.py \
     --target "senior python backend engineer, LLM, RAG, AI" \
     greenhouse:anthropic ashby:cerebras
